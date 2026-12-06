@@ -158,6 +158,19 @@ h2.mt{margin-top:14px}
 details{margin-top:8px;font-size:13px}
 summary{cursor:pointer;color:var(--fire);font-weight:600}
 nav button{font-size:13.5px}
+.helpbtn{margin-left:auto;flex:none;width:38px;height:38px;border-radius:50%;border:2px solid rgba(255,255,255,.7);background:rgba(255,255,255,.18);color:#fff;font-weight:800;font-size:19px;cursor:pointer;line-height:1}
+.helpbtn.act{background:#fff;color:var(--fire)}
+.faq details{border-top:1px solid var(--line);padding:2px 0}
+.faq details:first-of-type{border-top:0}
+.faq summary{list-style:none;cursor:pointer;padding:12px 26px 12px 0;font-weight:600;font-size:15px;color:var(--ink);position:relative}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:'+';position:absolute;right:4px;top:9px;font-size:20px;color:var(--fire);font-weight:700}
+.faq details[open] summary::after{content:'−'}
+.faq .ans{padding:0 0 12px;font-size:14px;line-height:1.5;color:var(--ink)}
+.faq .ans p{margin:0 0 8px}.faq .ans ul,.faq .ans ol{margin:0 0 8px;padding-left:20px}.faq .ans li{margin:3px 0}
+.faq h3{font-size:12px;text-transform:uppercase;letter-spacing:.8px;color:var(--fire);margin:18px 0 2px}
+.faq h3:first-child{margin-top:4px}
+.linkbtn{background:none;border:0;padding:0;color:var(--fire);font-weight:600;text-decoration:underline;cursor:pointer;font-size:inherit}
 .log{font-size:13px;padding:5px 0;border-top:1px solid var(--line)}
 .log:first-of-type{border-top:0}
 .log b{display:inline-block;width:62px;font-variant-numeric:tabular-nums}
@@ -168,6 +181,7 @@ nav button{font-size:13.5px}
   <div class="brand">
     <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="rgba(255,255,255,.18)"/><path d="M20 6c2 6 9 8 9 17a9 9 0 0 1-18 0c0-4 2-6 4-8 0 3 1 5 3 5-1-5 0-10 2-14z" fill="#fff"/><path d="M20 20c1 3 4 4 4 7a4 4 0 0 1-8 0c0-2 1-3 2-4 0 1 1 2 1 2 0-2 0-3 1-5z" fill="#f59e0b"/></svg>
     <div><h1>PUT ME IN, COACH</h1><div class="sub"><span id="teamName">My Team</span> · fair minutes, few stops</div></div>
+    <button id="helpBtn" class="helpbtn" aria-label="Help and FAQ">?</button>
   </div>
   <nav>
     <button data-tab="roster">Roster</button>
@@ -351,7 +365,60 @@ function render() {
   if (S.tab === 'roster') renderRoster();
   else if (S.tab === 'plan') renderPlan();
   else if (S.tab === 'season') renderSeason();
+  else if (S.tab === 'help') renderHelp();
   else renderGame();
+  const hb = document.getElementById('helpBtn'); if (hb) hb.classList.toggle('act', S.tab === 'help');
+}
+document.getElementById('helpBtn').onclick = () => {
+  if (S.tab === 'help') { setTab(S.prevTab || 'roster'); return; }
+  S.prevTab = S.tab; setTab('help'); window.scrollTo(0, 0);
+};
+
+// ---------- Help / FAQ ----------
+const FAQ = [
+  ['Getting started', [
+    ['How do I put the app on my phone?', `<p><b>iPhone:</b> open the link in <b>Safari</b>, tap <b>Share</b> (the square with an arrow), then <b>Add to Home Screen</b>.</p>
+      <p><b>Android:</b> open the link in <b>Chrome</b>, tap the <b>⋮</b> menu, then <b>Install app</b> or <b>Add to Home screen</b>.</p>
+      <p><b>Computer:</b> in Chrome or Edge, click the install icon at the right end of the address bar.</p>`],
+    ['What do I do first?', `<ol><li>On the <b>Roster</b> tab, type your team name and add your players.</li><li>Tap ⭐ for starters and 🐢 for players who should get less time.</li><li>Check the game rules (players on the field, minutes per half, and so on).</li><li>Tap <b>Make the sub plan</b>, then <b>Use this plan in the game</b>.</li></ol>`],
+    ['Does it work with no internet at the field?', `<p>Yes. After you open the app one time with a connection, it works with no signal.</p>`],
+    ['Is it free? Do I need an account?', `<p>It is free, and you do not need an account. The app has no ads and no tracking.</p>`]
+  ]],
+  ['The sub plan', [
+    ['How does the app make the plan?', `<p>It makes a full plan before kickoff that follows your game rules:</p>
+      <ul><li><b>Few sub stops:</b> subs happen at set times in each half, not every few minutes.</li><li><b>Max players in per sub:</b> not more than this number of players go in at one stop.</li><li><b>Every player plays in both halves.</b></li><li><b>Longest stint:</b> no player stays on longer than this without a rest, if possible.</li><li><b>Fair minutes:</b> close to equal time for all players.</li></ul>
+      <p>Halftime is a free change: any number of players can swap.</p>`],
+    ['What do ⭐ and 🐢 mean?', `<p><b>⭐ Starter:</b> the player starts the game.</p><p><b>🐢 Less time:</b> the player gets less time than the others. The <b>🐢 time share</b> rule sets how much: for example, 60% means about 60% of the minutes of the other players.</p>`],
+    ['I do not like the plan. Can I change it?', `<p>Tap <b>Another plan</b> on the Plan tab to see a different rotation that follows the same rules. You can also change the game rules on the Roster tab.</p>`],
+    ['What does "Sub stops per half: Auto" mean?', `<p>The app chooses the smallest number of stops that lets every player play in each half. You can choose a number yourself.</p>`]
+  ]],
+  ['During the game', [
+    ['How do I run a game?', `<ol><li>Tap <b>Kick off</b> to start the clock.</li><li>The <b>Next sub</b> card shows who goes in and who comes out, and when. It flashes when a sub is due.</li><li>When the players change on the field, tap <b>Make this sub</b>.</li><li>At halftime, the clock stops. Make the halftime change, then tap <b>Start 2nd half</b>.</li></ol>`],
+    ['A player did not come, came late, or left early.', `<p>On the Game tab, tap <b>Who's here?</b> and tap the player's name. If he was on the field, the bench player who is most behind on minutes goes in. The rest of the plan updates.</p>`],
+    ['How do I swap a player by hand?', `<p>Tap a player on the field, then tap a player on the bench. They swap, and the plan updates.</p>`],
+    ['The referee stopped play, or our clock is different.', `<p>Tap <b>Pause</b> and <b>Resume</b> as you need. Make each sub when it really happens on the field. The minutes count from the time you tap.</p>`],
+    ['Can my phone be locked during the game?', `<p>Yes. The clock keeps the correct time. But a locked phone cannot alert you, so look at the app near each sub time.</p>`],
+    ['Can two coaches run the same game?', `<p>No. Each phone has its own clock, and the phones are not connected. Let one person run the game.</p>`]
+  ]],
+  ['Sharing and your data', [
+    ['How do my assistant coaches get my roster?', `<p>On the Roster tab, tap <b>Share team link</b> and send it. Each coach opens the link and taps <b>Import</b>.</p>
+      <p>If the app is on their iPhone home screen, the link opens in Safari, not in the app. So: copy the link, open the app, and paste it in <b>Roster → Share this team</b>.</p>
+      <p>The import is a one-time copy. If you change the roster, send a new link.</p>`],
+    ['Where is my data saved?', `<p>Only on your device, in this app or browser. It is not sent to a server, and nobody else can see it.</p>
+      <p>On an iPhone, the home-screen app and Safari keep separate data. Use the same one each time.</p>`],
+    ['How do I keep a record of the season?', `<p>After full time, save the game from the Game tab. The <b>Season</b> tab shows minutes for each player. Tap <b>Copy season as CSV</b> to keep a backup or to paste the data into a spreadsheet.</p>`],
+    ['What if I get a new phone or clear my browser?', `<p>The roster and season log do not move by themselves. Before you change, share your team link to yourself and copy the season CSV. On the new phone, import the team link.</p>`],
+    ['How do I get updates?', `<p>Updates come automatically when you open the app with an internet connection.</p>`]
+  ]]
+];
+function renderHelp() {
+  $('main').innerHTML = `
+  <div class="card faq">
+    <div class="row between"><h2>Help and FAQ</h2><button class="btn alt sm" id="helpBack">Close</button></div>
+    ${FAQ.map(([sec, items]) => `<h3>${sec}</h3>` + items.map(([q, a]) => `<details><summary>${q}</summary><div class="ans">${a}</div></details>`).join('')).join('')}
+  </div>
+  <p class="hint center">Put Me In, Coach · made by a youth soccer coach</p>`;
+  $('#helpBack').onclick = () => setTab(S.prevTab || 'roster');
 }
 
 // ---------- Share team (link with the roster in the #hash; never sent to a server) ----------
@@ -415,7 +482,7 @@ function renderRoster() {
           <button class="tog del" data-act="del" data-i="${i}" title="Remove">✕</button>
         </div>`).join('')}
     </div>
-    ${S.players.length ? '' : '<p class="mut">No players yet. Add your players below.</p>'}
+    ${S.players.length ? '' : '<p class="mut">No players yet. Add your players below. New here? <button class="linkbtn" id="firstHelp">Read the FAQ</button></p>'}
     <form id="addf" class="row"><input id="addn" placeholder="Add a player" autocomplete="off"><button class="btn sm">Add</button></form>
   </div>
   <div class="card">
@@ -449,6 +516,7 @@ function renderRoster() {
     plan = null; S.seed = 0; save(); renderRoster();
   });
   $('#teamIn').oninput = e => { S.team = e.target.value; paintTeam(); save(); };
+  const fh = $('#firstHelp'); if (fh) fh.onclick = () => { S.prevTab = 'roster'; setTab('help'); };
   const iy = $('#impYes'); if (iy) iy.onclick = () => { applyImport(pendingImport); pendingImport = null; shareMsg = 'Team imported.'; renderRoster(); shareMsg = ''; };
   const ino = $('#impNo'); if (ino) ino.onclick = () => { pendingImport = null; renderRoster(); };
   $('#impGo').onclick = () => {
