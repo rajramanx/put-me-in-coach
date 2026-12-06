@@ -354,12 +354,50 @@ function render() {
   else renderGame();
 }
 
+// ---------- Share team (link with the roster in the #hash; never sent to a server) ----------
+function b64urlEncode(str) { const bytes = new TextEncoder().encode(str); let bin = ''; bytes.forEach(b => bin += String.fromCharCode(b)); return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+function b64urlDecode(t) { t = t.replace(/-/g, '+').replace(/_/g, '/'); while (t.length % 4) t += '='; const bin = atob(t); return new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0))); }
+function teamPayload() { return { v: 1, t: S.team, p: S.players.map(p => [p.name, p.starter ? 1 : 0, p.low ? 1 : 0]), c: S.cfg }; }
+function shareLink() { return location.origin + location.pathname + '#team=' + b64urlEncode(JSON.stringify(teamPayload())); }
+function parseTeam(text) {
+  const m = /team=([A-Za-z0-9_-]+)/.exec(text || '');
+  if (!m) return null;
+  try { const d = JSON.parse(b64urlDecode(m[1])); return d && Array.isArray(d.p) ? d : null; } catch (e) { return null; }
+}
+const clampN = (v, lo, hi, dflt) => { v = +v; return Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v * 100) / 100)) : dflt; };
+function applyImport(d) {
+  S.team = String(d.t || 'My Team').slice(0, 40);
+  const used = new Set();
+  S.players = d.p.slice(0, 40).map(row => {
+    const name = String((row && row[0]) || '').trim().slice(0, 30);
+    if (!name) return null;
+    let id = name; while (used.has(id)) id += '*'; used.add(id);
+    return { id, name, here: true, starter: !!row[1], low: !!row[2] };
+  }).filter(Boolean);
+  const c = d.c || {}, D = DEFAULT.cfg;
+  S.cfg = {
+    field: clampN(c.field, 3, 11, D.field), half: clampN(c.half, 5, 45, D.half), maxIn: clampN(c.maxIn, 1, 5, D.maxIn),
+    stops: c.stops === 'auto' ? 'auto' : (Number.isFinite(+c.stops) ? clampN(c.stops, 1, 4, 'auto') : 'auto'),
+    lowW: clampN(c.lowW, 0.3, 1, D.lowW), maxStint: clampN(c.maxStint, 5, 45, D.maxStint)
+  };
+  S.seed = 0; plan = null; save();
+}
+let pendingImport = parseTeam(location.hash), shareMsg = '';
+if (pendingImport) { S.tab = 'roster'; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
+
 // ---------- Roster ----------
 function renderRoster() {
+  paintTeam();
   const n = here().length;
   const c = S.cfg;
   const autoN = autoStops(n, c);
   $('main').innerHTML = `
+  ${pendingImport ? `<div class="card next due">
+    <h2>Import a team</h2>
+    <p><b>${esc(pendingImport.t || 'My Team')}</b> · ${pendingImport.p.length} players</p>
+    <p class="hint">${S.players.length ? 'This replaces your roster and game rules on this phone. Your season log stays.' : 'This adds the roster and game rules to this phone.'}</p>
+    <div class="row gap"><button class="btn" id="impYes">Import</button><button class="btn alt" id="impNo">Cancel</button></div>
+  </div>` : ''}
   <div class="card">
     <h2>Team name</h2>
     <div class="form"><input id="teamIn" value="${esc(S.team)}" placeholder="My Team" autocomplete="off" maxlength="40"></div>
@@ -392,6 +430,14 @@ function renderRoster() {
       <div class="seg">${[0.5, 0.6, 0.75, 0.9].map(v => `<button data-loww="${v}" class="${c.lowW === v ? 'act' : ''}">${Math.round(v * 100)}%</button>`).join('')}</div></div>
     <p class="hint">Halftime is a free change: any number of players can swap.</p>
   </div>
+  <div class="card">
+    <h2>Share this team</h2>
+    <p class="hint">Send a link to your other coaches. When they open it, they tap Import and get your roster, ⭐, 🐢 and game rules. Changes later are not shared: send a new link.</p>
+    ${S.players.length ? '<button class="btn" id="shareBtn">Share team link</button>' : ''}
+    <div class="form mt"><label>Got a team link? Paste it here<input id="impIn" placeholder="Paste the link" autocomplete="off" autocapitalize="off" spellcheck="false"></label></div>
+    <button class="btn alt" id="impGo">Import from link</button>
+    ${shareMsg ? `<p class="hint">${shareMsg}</p>` : ''}
+  </div>
   <button class="btn big" id="goPlan">Make the sub plan →</button>
   <button class="link" id="resetAll">Clear roster and settings</button>`;
 
@@ -403,6 +449,22 @@ function renderRoster() {
     plan = null; S.seed = 0; save(); renderRoster();
   });
   $('#teamIn').oninput = e => { S.team = e.target.value; paintTeam(); save(); };
+  const iy = $('#impYes'); if (iy) iy.onclick = () => { applyImport(pendingImport); pendingImport = null; shareMsg = 'Team imported.'; renderRoster(); shareMsg = ''; };
+  const ino = $('#impNo'); if (ino) ino.onclick = () => { pendingImport = null; renderRoster(); };
+  $('#impGo').onclick = () => {
+    const d = parseTeam($('#impIn').value);
+    if (!d) { shareMsg = 'That is not a team link. Copy the full link and try again.'; renderRoster(); shareMsg = ''; return; }
+    pendingImport = d; renderRoster(); window.scrollTo(0, 0);
+  };
+  const sb = $('#shareBtn');
+  if (sb) sb.onclick = async () => {
+    const url = shareLink();
+    const text = teamName() + ' roster for Put Me In, Coach. Open the link and tap Import. If the app is on your home screen: copy the link, open the app, and paste it in Roster > Share this team.';
+    try { if (navigator.share) { await navigator.share({ title: teamName() + ' – Put Me In, Coach', text, url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(url); shareMsg = 'Link copied. Paste it in a text or email to your coaches.'; }
+    catch (e) { shareMsg = 'Copy this link:<textarea class="copybox" readonly>' + esc(url) + '</textarea>'; }
+    renderRoster(); shareMsg = '';
+  };
   $('#addf').onsubmit = e => {
     e.preventDefault();
     const v = $('#addn').value.trim();
