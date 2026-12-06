@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e4521b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Put Me In">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Put Me In, Coach</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff7f1;--card:#fff;--ink:#22190f;--mut:#86776b;--line:#efe2d7;--fire:#e4521b;--fire2:#f59e0b;--soft:#fdeadf;--on:#15803d;--onSoft:#dcf5e3;--offSoft:#fde4e2;--off:#b42318;--sel:#2563eb}
+@media (prefers-color-scheme:dark){:root{--bg:#16110d;--card:#211a14;--ink:#f7eee6;--mut:#a8998c;--line:#3a2f27;--soft:#3b2216;--onSoft:#123620;--offSoft:#3f1714;--on:#4ade80;--off:#f87171;--sel:#60a5fa}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:Inter,system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);-webkit-tap-highlight-color:transparent;font-size:15px}
+button,input,textarea{font:inherit;color:inherit}
+header{background:linear-gradient(135deg,var(--fire),var(--fire2));color:#fff;padding:calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 0 calc(16px + env(safe-area-inset-left))}
+main{padding-bottom:calc(40px + env(safe-area-inset-bottom)) !important}
+.brand{display:flex;align-items:center;gap:10px;max-width:720px;margin:0 auto}
+.brand svg{width:34px;height:34px;flex:none}
+h1{font-family:'Barlow Condensed',sans-serif;font-size:27px;margin:0;letter-spacing:.4px;line-height:1}
+.sub{opacity:.92;font-size:12.5px;margin-top:3px}
+nav{display:flex;gap:4px;margin:14px auto 0;max-width:720px}
+nav button{flex:1;border:0;background:rgba(255,255,255,.2);color:#fff;font-weight:600;padding:11px 0;border-radius:12px 12px 0 0;cursor:pointer}
+nav button.act{background:var(--bg);color:var(--fire)}
+main{padding:14px 12px 40px;max-width:720px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+h2{font-size:16px;margin:0 0 8px}
+h2.mt{margin-top:14px}
+.row{display:flex;align-items:center}
+.between{justify-content:space-between;gap:8px}
+.gap{gap:8px}.gap>*{flex:1}
+.center{text-align:center}
+.hint{color:var(--mut);font-size:12.5px;margin:8px 0 0;line-height:1.4}
+.warn{color:var(--off)}
+.mut{color:var(--mut);font-size:13px}
+.pill{background:var(--soft);color:var(--fire);font-size:12px;font-weight:600;padding:4px 9px;border-radius:99px;white-space:nowrap}
+.pill.hot{background:var(--fire);color:#fff}
+.btn{display:block;width:100%;border:0;background:var(--fire);color:#fff;font-weight:700;padding:13px;border-radius:12px;cursor:pointer;margin-top:10px}
+.btn.alt{background:var(--soft);color:var(--fire)}
+.btn.warnb{background:var(--off);color:#fff}
+.btn.big{font-size:16px;padding:15px;margin-bottom:6px}
+.btn.big2{font-size:18px;padding:15px}
+.btn.sm{width:auto;margin:0 0 0 8px;padding:10px 16px}
+.link{display:block;margin:10px auto;background:none;border:0;color:var(--mut);text-decoration:underline;font-size:13px;cursor:pointer}
+/* roster */
+.plist{display:flex;flex-direction:column;gap:6px;margin:10px 0}
+.prow{display:flex;gap:6px;align-items:stretch}
+.pname{flex:1;display:flex;align-items:center;gap:9px;border:1px solid var(--line);background:var(--card);border-radius:11px;padding:10px 12px;font-weight:600;text-align:left;cursor:pointer}
+.pname small{margin-left:auto;font-weight:500;color:var(--on);font-size:12px}
+.pname .dot{width:10px;height:10px;border-radius:50%;background:var(--on);flex:none}
+.prow.out .pname{opacity:.55}
+.prow.out .pname .dot{background:var(--mut)}
+.prow.out .pname small{color:var(--mut)}
+.tog{width:44px;border:1px solid var(--line);background:var(--card);border-radius:11px;cursor:pointer;filter:grayscale(1);opacity:.35;font-size:16px}
+.tog.on{filter:none;opacity:1;background:var(--soft);border-color:var(--fire)}
+.tog.del{font-size:13px;color:var(--mut)}
+.tog.del.warn{width:auto;padding:0 8px;opacity:1;filter:none;color:#fff;background:var(--off);border-color:var(--off)}
+#addf input{flex:1;border:1px solid var(--line);background:var(--bg);border-radius:11px;padding:10px 12px;min-width:0}
+.set{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.set:first-of-type{border-top:0}
+.set>span{font-size:14px}
+.stp{display:flex;align-items:center;gap:4px}
+.stp button{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:18px;cursor:pointer}
+.stp b{min-width:30px;text-align:center;font-size:16px}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:var(--bg);padding:8px 10px;font-size:13px;cursor:pointer;border-left:1px solid var(--line)}
+.seg button:first-child{border-left:0}
+.seg button.act{background:var(--fire);color:#fff;font-weight:600}
+/* plan */
+.stop{display:flex;gap:10px;padding:10px 0;border-top:1px dashed var(--line);align-items:flex-start}
+.stop.start{border-top:0}
+.stop.ht{border-top:2px solid var(--fire)}
+.when{width:66px;flex:none;font-weight:700;font-family:'Barlow Condensed',sans-serif;font-size:19px;line-height:1.1}
+.when small{display:block;font-family:Inter;font-weight:500;font-size:11px;color:var(--mut)}
+.who{display:flex;flex-wrap:wrap;gap:5px}
+.chip{font-size:13px;font-weight:600;padding:5px 9px;border-radius:99px;background:var(--soft)}
+.chip.on{background:var(--onSoft);color:var(--on)}
+.chip.in{background:var(--onSoft);color:var(--on)}
+.chip.out{background:var(--offSoft);color:var(--off)}
+.gridwrap{overflow-x:auto}
+.grid{border-collapse:separate;border-spacing:3px;width:100%;font-size:12px}
+.grid th{font-weight:500;color:var(--mut);font-size:11px;white-space:nowrap;padding:0 2px}
+.grid td.nm{font-weight:600;white-space:nowrap;padding-right:6px;font-size:13px}
+.grid td.cell{background:var(--bg);border:1px solid var(--line);border-radius:6px;height:26px;min-width:30px}
+.grid td.cell.on{background:var(--fire);border-color:var(--fire)}
+.grid .hb{box-shadow:-4px 0 0 -1px var(--ink)}
+.grid td.tot{font-weight:700;text-align:right;padding-left:6px;font-size:14px}
+.copybox{width:100%;height:150px;margin-top:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:8px;font-size:12px}
+.spin{width:28px;height:28px;border:3px solid var(--soft);border-top-color:var(--fire);border-radius:50%;margin:10px auto;animation:sp 0.8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+/* game */
+.clock{text-align:center}
+.clock .half{font-weight:600;color:var(--fire);text-transform:uppercase;font-size:12px;letter-spacing:1px}
+.clock .time{font-family:'Barlow Condensed',sans-serif;font-size:64px;font-weight:700;line-height:1;margin:4px 0 2px;font-variant-numeric:tabular-nums}
+.clock .time small{font-size:22px;color:var(--mut)}
+.next.due{border:2px solid var(--fire);animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 6px rgba(228,82,27,.18)}}
+.pls{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:7px}
+.pl{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;border-radius:12px;padding:9px 11px;cursor:pointer;border:2px solid transparent}
+.pl b{font-size:15px}
+.pl span{font-size:12.5px;font-variant-numeric:tabular-nums}
+.pl small{font-size:11.5px;color:var(--mut);font-variant-numeric:tabular-nums}
+.pl.onf{background:var(--onSoft)}
+.pl.bn{background:var(--bg);border-color:var(--line)}
+.pl.long{border-color:var(--off)}
+.pl.long small{color:var(--off);font-weight:600}
+.pl.sel{border-color:var(--sel);box-shadow:0 0 0 3px rgba(37,99,235,.25)}
+.bar{display:flex;align-items:center;gap:8px;margin:7px 0}
+.bn2{width:82px;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.track{flex:1;height:12px;background:var(--bg);border:1px solid var(--line);border-radius:99px;position:relative;overflow:visible}
+.fill{height:100%;background:var(--fire2);border-radius:99px}
+.fill.live{background:var(--fire)}
+.tick{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);opacity:.55}
+.bv{width:52px;text-align:right;font-weight:700;font-size:13px;font-variant-numeric:tabular-nums}
+.bv small{font-weight:500;color:var(--mut)}
+.herebox{margin-top:10px;padding:10px;border:1px dashed var(--line);border-radius:12px}
+.chip.hb2{border:0;cursor:pointer;padding:8px 12px;font-size:14px}
+.card.note{background:var(--soft);border-color:transparent;font-size:13px}
+.card.saved{border:2px solid var(--on)}
+.form{display:flex;flex-direction:column;gap:8px}
+.form.mt{margin-top:12px}
+.form label{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:var(--mut);font-weight:500}
+.form input{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 11px;font-size:15px;color:var(--ink);min-width:0;width:100%}
+.form label.kv{flex-direction:row;align-items:center;justify-content:space-between;color:var(--ink);font-size:14px;font-weight:600}
+.form .mininp{width:90px;text-align:right}
+.stats{width:100%;border-collapse:collapse;font-size:14px}
+.stats th{font-size:11.5px;color:var(--mut);font-weight:500;text-align:right;padding:4px 3px}
+.stats th:first-child{text-align:left}
+.stats td{padding:7px 3px;border-top:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+.stats td.nm{text-align:left;font-weight:600}
+.avg{position:relative;min-width:70px;height:20px;background:var(--bg);border-radius:6px;overflow:hidden}
+.avgbar{position:absolute;left:0;top:0;bottom:0;background:var(--soft)}
+.avg span{position:relative;line-height:20px;padding-right:5px;font-weight:700}
+.grid.bygame td.mc{text-align:center;background:var(--soft);border-radius:6px;font-weight:600;font-size:12.5px;padding:5px 4px;font-variant-numeric:tabular-nums}
+.grid.bygame td.mc.abs{background:transparent;color:var(--mut)}
+.gm{border-top:1px solid var(--line)}
+.gm:first-of-type{border-top:0}
+.gmh{display:flex;width:100%;align-items:center;gap:10px;background:none;border:0;padding:11px 0;cursor:pointer;text-align:left}
+.gmh b{font-family:'Barlow Condensed',sans-serif;font-size:19px;width:48px}
+.gmh span{flex:1;font-size:14px}
+.gmh small{color:var(--mut)}
+.gmb{padding:0 0 12px}
+.kv{display:flex;justify-content:space-between;padding:5px 0;font-size:14px}
+details{margin-top:8px;font-size:13px}
+summary{cursor:pointer;color:var(--fire);font-weight:600}
+nav button{font-size:13.5px}
+.log{font-size:13px;padding:5px 0;border-top:1px solid var(--line)}
+.log:first-of-type{border-top:0}
+.log b{display:inline-block;width:62px;font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="rgba(255,255,255,.18)"/><path d="M20 6c2 6 9 8 9 17a9 9 0 0 1-18 0c0-4 2-6 4-8 0 3 1 5 3 5-1-5 0-10 2-14z" fill="#fff"/><path d="M20 20c1 3 4 4 4 7a4 4 0 0 1-8 0c0-2 1-3 2-4 0 1 1 2 1 2 0-2 0-3 1-5z" fill="#f59e0b"/></svg>
+    <div><h1>PUT ME IN, COACH</h1><div class="sub"><span id="teamName">My Team</span> · fair minutes, few stops</div></div>
+  </div>
+  <nav>
+    <button data-tab="roster">Roster</button>
+    <button data-tab="plan">Plan</button>
+    <button data-tab="game">Game</button>
+    <button data-tab="season">Season</button>
+  </nav>
+</header>
+<main></main>
+<script>
+// ---------- Planner (beam search over lineups) ----------
+function combinations(n, k) {
+  const out = [];
+  const rec = (s, m, left) => {
+    if (left === 0) { out.push(m); return; }
+    for (let i = s; i <= n - left; i++) rec(i + 1, m | (1 << i), left - 1);
+  };
+  rec(0, 0, k);
+  return out;
+}
+function popcount(m) { let c = 0; while (m) { m &= m - 1; c++; } return c; }
+function maskToIdx(m, n) { const r = []; for (let i = 0; i < n; i++) if ((m >> i) & 1) r.push(i); return r; }
+
+function autoStops(n, cfg) {
+  const F = Math.min(cfg.field, n);
+  if (n <= F) return 0;
+  return Math.max(1, Math.ceil((n - F) / cfg.maxIn));
+}
+
+function segmentsFrom(t0, cfg, stops) {
+  const H = cfg.half, G = 2 * H, eps = 1e-6;
+  const pts = new Set([H]);
+  for (let h = 0; h < 2; h++)
+    for (let j = 1; j <= stops; j++) pts.add(h * H + Math.round(H * j / (stops + 1)));
+  const arr = [...pts].filter(x => x > t0 + eps && x < G).sort((a, b) => a - b);
+  arr.push(G);
+  const segs = [];
+  let cur = t0;
+  for (const p of arr) {
+    if (p > cur + eps) { segs.push({ a: cur, b: p, half: cur < H - eps ? 0 : 1 }); cur = p; }
+  }
+  return segs;
+}
+
+// players: [{id, low, starter}]
+// init: {t0, lineup:[ids]|null, played:{id:min}, stint:{id:min}, ph:{id:[bool,bool]}, fixedFirst}
+function makePlan(players, cfg, init, seed) {
+  const n = players.length;
+  const F = Math.min(cfg.field, n);
+  const H = cfg.half, G = 2 * H, eps = 1e-6;
+  const stops = cfg.stops === 'auto' ? autoStops(n, cfg) : cfg.stops;
+  const segs = segmentsFrom(init.t0, cfg, stops);
+  if (!n || !segs.length) return { segs: [], lineups: [], target: {}, total: {}, stops };
+  const idx = new Map(players.map((p, i) => [p.id, i]));
+  const combos = combinations(n, F);
+  const w = players.map(p => (p.low ? cfg.lowW : 1));
+  const sw = w.reduce((a, b) => a + b, 0);
+  const target = w.map(x => (x / sw) * Math.max(0, F * G - (init.outside || 0)));
+  const M = cfg.maxStint;
+  const fS = x => { const e = Math.max(0, x - M); return e * e * 1.5; };
+
+  let startMask = null;
+  if (init.lineup) { startMask = 0; for (const id of init.lineup) if (idx.has(id)) startMask |= 1 << idx.get(id); }
+  let sMask = 0;
+  players.map((p, i) => (p.starter ? i : -1)).filter(i => i >= 0).slice(0, F).forEach(i => (sMask |= 1 << i));
+
+  let beam = [{
+    mask: startMask,
+    played: players.map(p => (init.played && init.played[p.id]) || 0),
+    stint: players.map(p => (init.stint && init.stint[p.id]) || 0),
+    ph: players.map(p => ((init.ph && init.ph[p.id]) || [false, false]).slice()),
+    cost: 0, hist: []
+  }];
+  const BEAM = 400;
+
+  for (let k = 0; k < segs.length; k++) {
+    const seg = segs[k], dur = seg.b - seg.a, last = k === segs.length - 1;
+    const isHT = Math.abs(seg.a - H) < eps;
+    const fixed = k === 0 && init.fixedFirst && startMask != null;
+    const nb = new Map();
+    for (const st of beam) {
+      let cands;
+      if (fixed) cands = [st.mask];
+      else if (st.mask == null) cands = combos.filter(c => (c & sMask) === sMask);
+      else if (isHT) cands = combos;
+      else cands = combos.filter(c => popcount(c & ~st.mask) <= cfg.maxIn);
+      for (const c of cands) {
+        let cost = st.cost;
+        const played = st.played.slice(), stint = st.stint.slice(), ph = st.ph.map(x => x.slice());
+        if (st.mask != null && !isHT && !fixed) cost += popcount(c & ~st.mask) * 0.8;
+        for (let i = 0; i < n; i++) {
+          const on = (c >> i) & 1;
+          const prevOn = st.mask != null && ((st.mask >> i) & 1) && !isHT;
+          const prev = prevOn ? stint[i] : 0;
+          if (on) {
+            played[i] += dur;
+            const ns = prev + dur;
+            cost += fS(ns) - fS(prev);
+            stint[i] = ns;
+            ph[i][seg.half] = true;
+          } else stint[i] = 0;
+        }
+        if (Math.abs(seg.b - H) < eps || Math.abs(seg.b - G) < eps)
+          for (let i = 0; i < n; i++) if (!ph[i][seg.half]) cost += 400;
+        let score = cost;
+        if (last) {
+          for (let i = 0; i < n; i++) { const d = played[i] - target[i]; cost += d * d; }
+          // "Less time" players must end below every regular player
+          let minReg = Infinity;
+          for (let i = 0; i < n; i++) if (!players[i].low) minReg = Math.min(minReg, played[i]);
+          for (let i = 0; i < n; i++) if (players[i].low && played[i] >= minReg - 0.01) cost += 40 + (played[i] - minReg) * 10;
+          score = cost;
+        } else {
+          const frac = seg.b / G;
+          for (let i = 0; i < n; i++) { const d = played[i] - target[i] * frac; score += d * d * 0.5; }
+        }
+        const key = c + '|' + played.map(x => x.toFixed(2)).join(',') + '|' + stint.map(x => x.toFixed(2)).join(',');
+        const prevBest = nb.get(key);
+        if (!prevBest || prevBest.score > score)
+          nb.set(key, { mask: c, played, stint, ph, cost, score, hist: st.hist.concat(c) });
+      }
+    }
+    beam = [...nb.values()].sort((a, b) => a.score - b.score).slice(0, BEAM);
+  }
+  // Pick best, or (for "another plan") a different near-best plan
+  beam.sort((a, b) => a.cost - b.cost);
+  const best = beam[0].cost;
+  const seen = new Set(), pool = [];
+  for (const s of beam) {
+    if (s.cost > best * 1.25 + 6) break;
+    const k = s.hist.join(',');
+    if (!seen.has(k)) { seen.add(k); pool.push(s); }
+  }
+  const pick = pool[(seed || 0) % pool.length];
+  const total = {}, tgt = {};
+  players.forEach((p, i) => { total[p.id] = pick.played[i]; tgt[p.id] = target[i]; });
+  return {
+    segs, stops, target: tgt, total, options: pool.length,
+    lineups: pick.hist.map(m => maskToIdx(m, n).map(i => players[i].id))
+  };
+}
+
+// ---------- App ----------
+const KEY = 'team-sub-planner-v1';
+const DEFAULT = {
+  team: 'My Team',
+  players: [],
+  cfg: { field: 4, half: 25, maxIn: 2, stops: 'auto', lowW: 0.6, maxStint: 17 },
+  seed: 0,
+  tab: 'roster',
+  game: null
+};
+let S;
+try { S = JSON.parse(localStorage.getItem(KEY)) || null; } catch (e) { S = null; }
+if (!S || !S.players) S = JSON.parse(JSON.stringify(DEFAULT));
+if (typeof S.team !== 'string') S.team = 'My Team';
+const teamName = () => S.team.trim() || 'My Team';
+function paintTeam() { const h = document.getElementById('teamName'); if (h) h.textContent = teamName(); }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const here = () => S.players.filter(p => p.here);
+const byId = id => S.players.find(p => p.id === id);
+const nm = id => esc((byId(id) || { name: id }).name);
+const fmt = sec => { sec = Math.max(0, Math.round(sec)); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); };
+const fmin = m => { const r = Math.round(m * 10) / 10; return (Number.isInteger(r) ? r : r.toFixed(1)); };
+
+let plan = null;
+function buildPlan() {
+  plan = makePlan(here(), S.cfg, { t0: 0, lineup: null, fixedFirst: false }, S.seed);
+}
+
+// ---------- Tabs ----------
+function setTab(t) { S.tab = t; save(); render(); }
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => setTab(b.dataset.tab));
+
+function render() {
+  paintTeam();
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('act', b.dataset.tab === S.tab));
+  if (S.tab === 'roster') renderRoster();
+  else if (S.tab === 'plan') renderPlan();
+  else if (S.tab === 'season') renderSeason();
+  else renderGame();
+}
+
+// ---------- Roster ----------
+function renderRoster() {
+  const n = here().length;
+  const c = S.cfg;
+  const autoN = autoStops(n, c);
+  $('main').innerHTML = `
+  <div class="card">
+    <h2>Team name</h2>
+    <div class="form"><input id="teamIn" value="${esc(S.team)}" placeholder="My Team" autocomplete="off" maxlength="40"></div>
+  </div>
+  <div class="card">
+    <div class="row between"><h2>Players</h2><span class="pill">${n} here</span></div>
+    <p class="hint">Tap a name to mark here / out. ⭐ = starter. 🐢 = gets less time.</p>
+    ${gameLive() ? '<p class="hint warn">A game is in progress. Here / out changes also update the game.</p>' : ''}
+    <div class="plist">
+      ${S.players.map((p, i) => `
+        <div class="prow ${p.here ? '' : 'out'}">
+          <button class="pname" data-act="here" data-i="${i}"><span class="dot"></span>${esc(p.name)}<small>${p.here ? 'Here' : 'Out'}</small></button>
+          <button class="tog ${p.starter ? 'on' : ''}" data-act="starter" data-i="${i}" title="Starter">⭐</button>
+          <button class="tog ${p.low ? 'on' : ''}" data-act="low" data-i="${i}" title="Less time">🐢</button>
+          <button class="tog del" data-act="del" data-i="${i}" title="Remove">✕</button>
+        </div>`).join('')}
+    </div>
+    ${S.players.length ? '' : '<p class="mut">No players yet. Add your players below.</p>'}
+    <form id="addf" class="row"><input id="addn" placeholder="Add a player" autocomplete="off"><button class="btn sm">Add</button></form>
+  </div>
+  <div class="card">
+    <h2>Game rules</h2>
+    ${stepper('field', 'Players on the field', c.field, 3, 11)}
+    ${stepper('half', 'Minutes per half', c.half, 5, 45)}
+    ${stepper('maxIn', 'Max players in per sub', c.maxIn, 1, 5)}
+    <div class="set"><span>Sub stops per half</span>
+      <div class="seg">${['auto', 1, 2, 3, 4].map(v => `<button data-stops="${v}" class="${String(c.stops) === String(v) ? 'act' : ''}">${v === 'auto' ? 'Auto (' + autoN + ')' : v}</button>`).join('')}</div></div>
+    ${stepper('maxStint', 'Longest stint before a rest (min)', c.maxStint, 5, 45)}
+    <div class="set"><span>🐢 time share vs. others</span>
+      <div class="seg">${[0.5, 0.6, 0.75, 0.9].map(v => `<button data-loww="${v}" class="${c.lowW === v ? 'act' : ''}">${Math.round(v * 100)}%</button>`).join('')}</div></div>
+    <p class="hint">Halftime is a free change: any number of players can swap.</p>
+  </div>
+  <button class="btn big" id="goPlan">Make the sub plan →</button>
+  <button class="link" id="resetAll">Clear roster and settings</button>`;
+
+  $('main').querySelectorAll('[data-act]').forEach(b => b.onclick = () => {
+    const p = S.players[+b.dataset.i];
+    if (b.dataset.act === 'del') { if (b.dataset.armed) { S.players.splice(+b.dataset.i, 1); } else { b.dataset.armed = 1; b.textContent = 'Sure?'; b.classList.add('warn'); return; } }
+    else if (b.dataset.act === 'here') { setHere(p.id, !p.here); plan = null; S.seed = 0; save(); renderRoster(); return; }
+    else p[b.dataset.act] = !p[b.dataset.act];
+    plan = null; S.seed = 0; save(); renderRoster();
+  });
+  $('#teamIn').oninput = e => { S.team = e.target.value; paintTeam(); save(); };
+  $('#addf').onsubmit = e => {
+    e.preventDefault();
+    const v = $('#addn').value.trim();
+    if (!v) return;
+    let id = v; while (byId(id)) id += '*';
+    S.players.push({ id, name: v, here: true, low: false, starter: false });
+    save(); renderRoster();
+  };
+  $('main').querySelectorAll('[data-step]').forEach(b => b.onclick = () => {
+    const [k, d, lo, hi] = b.dataset.step.split(',');
+    S.cfg[k] = Math.min(+hi, Math.max(+lo, S.cfg[k] + +d)); S.seed = 0; save(); renderRoster();
+  });
+  $('main').querySelectorAll('[data-stops]').forEach(b => b.onclick = () => { const v = b.dataset.stops; S.cfg.stops = v === 'auto' ? 'auto' : +v; save(); renderRoster(); });
+  $('main').querySelectorAll('[data-loww]').forEach(b => b.onclick = () => { S.cfg.lowW = +b.dataset.loww; save(); renderRoster(); });
+  $('#goPlan').onclick = () => { S.seed = 0; plan = null; setTab('plan'); };
+  $('#resetAll').onclick = e => { const b = e.target; if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = 'Tap again to reset'; return; } const g = S.game, t = S.team; S = JSON.parse(JSON.stringify(DEFAULT)); S.game = g; S.team = t; save(); renderRoster(); };
+}
+function stepper(k, label, v, lo, hi) {
+  return `<div class="set"><span>${label}</span><div class="stp"><button data-step="${k},-1,${lo},${hi}">−</button><b>${v}</b><button data-step="${k},1,${lo},${hi}">+</button></div></div>`;
+}
+
+// ---------- Plan ----------
+function stopsOf(p, startLineup) {
+  const out = [];
+  for (let k = 0; k < p.lineups.length; k++) {
+    const prev = k === 0 ? startLineup : p.lineups[k - 1];
+    if (!prev) continue;
+    const cur = p.lineups[k];
+    const ins = cur.filter(x => !prev.includes(x)), outs = prev.filter(x => !cur.includes(x));
+    out.push({ k, t: p.segs[k].a, ins, outs, ht: Math.abs(p.segs[k].a - S.cfg.half) < 1e-6 });
+  }
+  return out;
+}
+function planText(p) {
+  const H = S.cfg.half;
+  let s = `${teamName()} sub plan\nStart: ${p.lineups[0].map(nm).join(', ')}\n`;
+  for (const st of stopsOf(p, null)) {
+    if (!st.ins.length) { if (st.ht) s += `Halftime: no change\n`; continue; }
+    s += `${st.ht ? 'Halftime' : fmin(st.t > H ? st.t - H : st.t) + "' (" + (st.t >= H ? '2nd' : '1st') + ' half)'}: IN ${st.ins.map(nm).join(', ')} / OUT ${st.outs.map(nm).join(', ')}\n`;
+  }
+  s += 'Minutes: ' + Object.keys(p.total).sort((a, b) => p.total[b] - p.total[a]).map(id => `${nm(id)} ${fmin(p.total[id])}`).join(', ');
+  return s.replace(/&amp;/g, '&');
+}
+function renderPlan() {
+  const n = here().length;
+  if (n < 1) { $('main').innerHTML = `<div class="card"><p>No players are marked here. Go to Roster.</p></div>`; return; }
+  if (!plan) {
+    $('main').innerHTML = `<div class="card center"><div class="spin"></div><p>Making the plan…</p></div>`;
+    setTimeout(() => { buildPlan(); renderPlan(); }, 30);
+    return;
+  }
+  const p = plan, H = S.cfg.half;
+  const ids = here().map(x => x.id).sort((a, b) => p.total[b] - p.total[a]);
+  const stops = stopsOf(p, null);
+  const lowWarn = n > 0 && S.cfg.field > n ? `<p class="hint warn">Only ${n} players here: everyone plays the full game.</p>` : '';
+  $('main').innerHTML = `
+  <div class="card">
+    <div class="row between"><h2>Sub plan</h2><span class="pill">${n} players · ${Math.min(S.cfg.field, n)} on · ${p.stops} stops/half</span></div>
+    ${lowWarn}
+    <div class="stop start"><div class="when">Kickoff</div><div class="who">${p.lineups[0].map(id => `<span class="chip on">${nm(id)}</span>`).join('')}</div></div>
+    ${stops.map(st => `
+      <div class="stop ${st.ht ? 'ht' : ''}">
+        <div class="when">${st.ht ? 'Halftime' : fmt((st.t >= H ? st.t - H : st.t) * 60) + '<small>' + (st.t >= H ? '2nd half' : '1st half') + '</small>'}</div>
+        <div class="who">${st.ins.length ? `${st.ins.map(id => `<span class="chip in">↑ ${nm(id)}</span>`).join('')}${st.outs.map(id => `<span class="chip out">↓ ${nm(id)}</span>`).join('')}` : '<span class="mut">No change</span>'}</div>
+      </div>`).join('')}
+  </div>
+  <div class="card">
+    <h2>Who plays when</h2>
+    <div class="gridwrap"><table class="grid">
+      <tr><th></th>${p.segs.map((s, k) => `<th class="${Math.abs(s.a - H) < 1e-6 ? 'hb' : ''}">${fmin(s.a >= H ? s.a - H : s.a)}–${fmin(s.b > H ? s.b - H : s.b)}</th>`).join('')}<th>Min</th></tr>
+      ${ids.map(id => `<tr><td class="nm">${byId(id).low ? '🐢 ' : ''}${nm(id)}</td>${p.segs.map((s, k) => `<td class="${Math.abs(s.a - H) < 1e-6 ? 'hb ' : ''}${p.lineups[k].includes(id) ? 'cell on' : 'cell'}"></td>`).join('')}<td class="tot">${fmin(p.total[id])}</td></tr>`).join('')}
+    </table></div>
+    <p class="hint">Columns show minutes in each half. The thick line is halftime.</p>
+  </div>
+  <div class="row gap">
+    <button class="btn alt" id="another">↻ Another plan</button>
+    <button class="btn alt" id="copy">Copy plan</button>
+  </div>
+  <button class="btn big" id="startGame">${S.game && S.game.phase !== 'done' ? 'Replace current game with this plan' : 'Use this plan in the game →'}</button>
+  <p class="hint center" id="copied"></p>`;
+  $('#another').onclick = () => { S.seed = (S.seed + 1) % Math.max(1, p.options || 1); save(); buildPlan(); renderPlan(); };
+  $('#copy').onclick = async () => {
+    try { await navigator.clipboard.writeText(planText(p)); $('#copied').textContent = 'Plan copied.'; }
+    catch (e) { $('#copied').innerHTML = '<textarea class="copybox" readonly>' + esc(planText(p)) + '</textarea>'; }
+  };
+  $('#startGame').onclick = e => {
+    const b = e.target;
+    if (S.game && S.game.phase !== 'done' && S.game.phase !== 'pre' && !b.dataset.armed) { b.dataset.armed = 1; b.textContent = 'Tap again: the current game clock will reset'; return; }
+    newGame(p); setTab('game');
+  };
+}
+
+// ---------- Game ----------
+function newGame(p) {
+  const played = {}, ph = {};
+  here().forEach(x => { played[x.id] = 0; ph[x.id] = [false, false]; });
+  S.game = {
+    phase: 'pre', t: 0, running: false, last: 0,
+    on: p.lineups[0].slice(), played, ph, stintStart: {}, offAt: {},
+    plan: { segs: p.segs, lineups: p.lineups, total: p.total }, next: 1, htDone: false, log: [], sel: null
+  };
+  S.game.on.forEach(id => S.game.stintStart[id] = 0);
+  save();
+}
+function tick() {
+  const g = S.game;
+  if (!g || !g.running) return;
+  const now = Date.now();
+  let dt = (now - g.last) / 1000; g.last = now;
+  const H = S.cfg.half * 60, end = g.phase === 'h1' ? H : 2 * H;
+  if (g.t + dt >= end) { dt = end - g.t; }
+  g.t += dt;
+  g.on.forEach(id => { g.played[id] = (g.played[id] || 0) + dt; if (!g.ph[id]) g.ph[id] = [false, false]; g.ph[id][g.phase === 'h1' ? 0 : 1] = true; });
+  if (g.t >= end - 1e-6) {
+    g.running = false;
+    if (g.phase === 'h1') { g.phase = 'ht'; g.log.push({ t: g.t, txt: 'Halftime' }); }
+    else { g.phase = 'done'; g.log.push({ t: g.t, txt: 'Full time' }); }
+    buzz();
+  }
+}
+function buzz() { try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) {} }
+
+function nextStop() {
+  const g = S.game; if (!g) return null;
+  const P = g.plan;
+  for (let k = g.next; k < P.lineups.length; k++) {
+    const prev = k === 0 ? g.on : P.lineups[k - 1];
+    const cur = P.lineups[k];
+    const ins = cur.filter(x => !prev.includes(x));
+    const ht = Math.abs(P.segs[k].a - S.cfg.half) < 1e-6;
+    if (ht && g.htDone) continue;
+    if (!ins.length && !ht) continue;
+    return { k, t: P.segs[k].a * 60, ins, outs: prev.filter(x => !cur.includes(x)), ht, lineup: cur };
+  }
+  return null;
+}
+function applyStop(st) {
+  const g = S.game;
+  // Apply as a diff against who is on now (safe if the coach swapped someone by hand)
+  st.outs.forEach(id => { if (g.on.includes(id)) { g.on = g.on.filter(x => x !== id); g.offAt[id] = g.t; } });
+  st.ins.forEach(id => { if (!g.on.includes(id)) { g.on.push(id); g.stintStart[id] = g.t; } });
+  if (st.ht) { g.htDone = true; g.on.forEach(id => g.stintStart[id] = S.cfg.half * 60); }
+  g.next = st.k + 1;
+  g.log.push({ t: g.t, txt: (st.ht ? 'Halftime: ' : '') + (st.ins.length ? 'IN ' + st.ins.map(nm).join(', ') + ' · OUT ' + st.outs.map(nm).join(', ') : 'no change') });
+  // If the field no longer matches the plan, re-plan the rest
+  const want = g.plan.lineups[st.k];
+  if (want.length !== g.on.length || want.some(x => !g.on.includes(x))) replan();
+  save();
+}
+function gameLive() { return S.game && S.game.phase !== 'done'; }
+// Mark a player here / not here. During a game, fill any gap on the field and re-plan.
+function setHere(id, val) {
+  const p = byId(id); if (!p) return;
+  p.here = val;
+  const g = S.game;
+  if (!gameLive()) { save(); return; }
+  tick();
+  const F = Math.min(S.cfg.field, here().length);
+  const behind = x => (g.played[x] || 0) / 60 - ((g.plan.total && g.plan.total[x]) || 0);
+  if (!val) {
+    let txt = nm(id) + ' not here';
+    if (g.on.includes(id)) {
+      g.on = g.on.filter(x => x !== id); g.offAt[id] = g.t;
+      const bench = here().map(x => x.id).filter(x => !g.on.includes(x)).sort((a, b) => behind(a) - behind(b));
+      const ins = [];
+      while (g.on.length < F && bench.length) { const x = bench.shift(); g.on.push(x); g.stintStart[x] = g.t; ins.push(x); }
+      if (ins.length) txt += ' · IN ' + ins.map(nm).join(', ');
+    }
+    g.log.push({ t: g.t, txt });
+  } else {
+    if (g.played[id] == null) g.played[id] = 0;
+    if (!g.ph[id]) g.ph[id] = [false, false];
+    let txt = nm(id) + ' arrived';
+    if (g.on.length < F) { g.on.push(id); g.stintStart[id] = g.t; txt += ' · IN ' + nm(id); }
+    g.log.push({ t: g.t, txt });
+  }
+  g.sel = null;
+  replan();
+  save();
+}
+let showHere = false;
+function replan() {
+  const g = S.game, H = S.cfg.half;
+  const tmin = g.t / 60;
+  const atHT = g.phase === 'ht';
+  const played = {}, stint = {}, ph = {};
+  here().forEach(x => {
+    played[x.id] = (g.played[x.id] || 0) / 60;
+    ph[x.id] = (g.ph[x.id] || [false, false]).slice();
+    stint[x.id] = g.on.includes(x.id) ? Math.max(0, (g.t - (g.stintStart[x.id] ?? g.t)) / 60) : 0;
+  });
+  if (atHT) here().forEach(x => { stint[x.id] = 0; ph[x.id][1] = false; });
+  // Lineup players who left the roster are dropped; fill gaps later by planner if needed
+  const lineup = g.on.filter(id => byId(id) && byId(id).here);
+  const fixedFirst = !(atHT && !g.htDone);
+  const hereIds = new Set(here().map(x => x.id));
+  const outside = Object.keys(g.played).filter(id => !hereIds.has(id)).reduce((a, id) => a + g.played[id] / 60, 0);
+  const p = makePlan(here(), S.cfg, { t0: atHT ? H : tmin, lineup, played, stint, ph, fixedFirst, outside }, 0);
+  if (!p.lineups.length) return;
+  g.plan = { segs: p.segs, lineups: p.lineups, total: p.total };
+  g.next = fixedFirst ? 1 : 0;
+  save();
+}
+function tapPlayer(id) {
+  const g = S.game;
+  if (g.phase === 'done') return;
+  if (!g.sel) { g.sel = id; renderGame(); return; }
+  if (g.sel === id) { g.sel = null; renderGame(); return; }
+  const a = g.sel, aOn = g.on.includes(a), bOn = g.on.includes(id);
+  if (aOn === bOn) { g.sel = id; renderGame(); return; }
+  const outId = aOn ? a : id, inId = aOn ? id : a;
+  g.on = g.on.filter(x => x !== outId).concat(inId);
+  g.offAt[outId] = g.t; g.stintStart[inId] = g.t;
+  if (g.phase === 'ht') { g.htDone = true; g.on.forEach(x => g.stintStart[x] = S.cfg.half * 60); }
+  g.log.push({ t: g.t, txt: 'Manual: IN ' + nm(inId) + ' · OUT ' + nm(outId) });
+  g.sel = null;
+  replan();
+  renderGame();
+}
+
+function renderGame() {
+  const g = S.game;
+  if (!g) { $('main').innerHTML = `<div class="card center"><p>No game yet.</p><button class="btn" id="mk">Make a plan first</button></div>`; $('#mk').onclick = () => setTab('plan'); return; }
+  const H = S.cfg.half * 60;
+  const halfT = g.phase === 'h2' || g.phase === 'done' ? g.t - H : g.t;
+  const label = { pre: 'Before kickoff', h1: '1st half', ht: 'Halftime', h2: '2nd half', done: 'Full time' }[g.phase];
+  const st = nextStop();
+  let nextHtml = '';
+  if (st && g.phase !== 'done') {
+    const until = st.t - g.t;
+    const due = st.ht ? g.phase === 'ht' : until <= 20;
+    nextHtml = `
+    <div class="card next ${due ? 'due' : ''}">
+      <div class="row between"><h2>${st.ht ? 'Halftime change' : 'Next sub'}</h2>
+        <span class="pill ${due ? 'hot' : ''}">${st.ht ? (g.phase === 'ht' ? 'Now' : 'At halftime') : (until <= 0 ? 'Now!' : 'in ' + fmt(until))}${st.ht ? '' : ' · at ' + fmt(st.t >= H ? st.t - H : st.t)}</span></div>
+      <div class="who">${st.ins.length ? st.ins.map(id => `<span class="chip in">↑ ${nm(id)}</span>`).join('') + st.outs.map(id => `<span class="chip out">↓ ${nm(id)}</span>`).join('') : '<span class="mut">Same lineup</span>'}</div>
+      ${st.ht && g.phase !== 'ht' ? '<p class="hint">You can make this change at halftime.</p>' : `<button class="btn ${due ? '' : 'alt'}" id="doSub">${st.ht && !st.ins.length ? 'Keep lineup' : 'Make this sub'}</button>`}
+    </div>`;
+  }
+  const avail = here().map(x => x.id);
+  const bench = avail.filter(id => !g.on.includes(id));
+  const tgt = g.plan.total;
+  const chip = (id, on) => {
+    const stint = on ? (g.phase === 'ht' ? 0 : g.t - (g.stintStart[id] ?? g.t)) : (g.offAt[id] != null ? g.t - g.offAt[id] : null);
+    const long = on && stint / 60 > S.cfg.maxStint;
+    return `<button class="pl ${on ? 'onf' : 'bn'} ${g.sel === id ? 'sel' : ''} ${long ? 'long' : ''}" data-p="${esc(id)}">
+      <b>${byId(id) && byId(id).low ? '🐢 ' : ''}${nm(id)}</b>
+      <span>${fmt(g.played[id] || 0)} played</span>
+      <small>${on ? (g.phase === 'ht' ? 'on to start 2nd half' : 'on for ' + fmt(stint)) : (stint != null ? 'rest ' + fmt(stint) : 'not in yet')}</small>
+    </button>`;
+  };
+  const maxT = Math.max(1, ...avail.map(id => Math.max(tgt[id] || 0, (g.played[id] || 0) / 60)));
+  $('main').innerHTML = `
+  <div class="card clock">
+    <div class="half">${label}</div>
+    <div class="time">${fmt(Math.max(0, halfT))}<small> / ${fmt(H)}</small></div>
+    <div class="row gap">
+      ${g.phase === 'done' ? '' : `<button class="btn big2" id="clk">${g.running ? 'Pause' : (g.phase === 'pre' ? 'Kick off' : g.phase === 'ht' ? 'Start 2nd half' : 'Resume')}</button>`}
+    </div>
+  </div>
+  ${saveCardHtml()}
+  ${nextHtml}
+  <div class="card">
+    <div class="row between"><h2>On the field (${g.on.length})</h2></div>
+    <div class="pls">${g.on.map(id => chip(id, true)).join('')}</div>
+    <h2 class="mt">Bench (${bench.length})</h2>
+    <div class="pls">${bench.map(id => chip(id, false)).join('') || '<span class="mut">Nobody</span>'}</div>
+    <p class="hint">${g.sel ? 'Now tap a player on the other side to swap.' : 'To swap by hand: tap a field player, then a bench player. The plan updates by itself.'}</p>
+    ${g.phase === 'done' ? '' : `<button class="btn alt" id="hereBtn">${showHere ? 'Done' : 'Who’s here? (no-show, left, or late)'}</button>`}
+    ${showHere && g.phase !== 'done' ? `<div class="herebox">
+      <p class="hint">Tap a name to mark out or here. If an out player is on the field, the bench player who is most behind on minutes goes in. The rest of the plan updates.</p>
+      <div class="who">${S.players.map(p => `<button class="chip hb2 ${p.here ? 'on' : 'out'}" data-here="${esc(p.id)}">${p.here ? '✓' : '✕'} ${esc(p.name)}</button>`).join('')}</div>
+    </div>` : ''}
+  </div>
+  <div class="card">
+    <h2>Minutes</h2>
+    ${avail.slice().sort((a, b) => (g.played[b] || 0) - (g.played[a] || 0)).map(id => `
+      <div class="bar"><span class="bn2">${byId(id).low ? '🐢 ' : ''}${nm(id)}</span>
+        <div class="track"><div class="fill ${g.on.includes(id) ? 'live' : ''}" style="width:${((g.played[id] || 0) / 60) / maxT * 100}%"></div><div class="tick" style="left:${(tgt[id] || 0) / maxT * 100}%"></div></div>
+        <span class="bv">${fmin((g.played[id] || 0) / 60)}<small>/${fmin(tgt[id] || 0)}</small></span></div>`).join('')}
+    <p class="hint">Bar = minutes played. Line = planned total for the game.</p>
+  </div>
+  ${g.log.length ? `<div class="card"><h2>Log</h2>${g.log.slice().reverse().map(l => `<div class="log"><b>${l.t >= H ? '2H ' + fmt(l.t - H) : fmt(l.t)}</b> ${esc(l.txt).replace(/&amp;/g, '&')}</div>`).join('')}</div>` : ''}
+  <div class="row gap"><button class="btn alt" id="rp">Re-plan from now</button><button class="btn alt ${armedEnd() ? 'warnb' : ''}" id="endg">${g.phase === 'done' ? 'New game' : (armedEnd() ? 'Tap again to end' : 'End game')}</button></div>`;
+
+  const clk = $('#clk');
+  if (clk) clk.onclick = () => {
+    if (g.running) { tick(); g.running = false; }
+    else {
+      if (g.phase === 'pre') g.phase = 'h1';
+      if (g.phase === 'ht') {
+        const s2 = nextStop();
+        if (s2 && s2.ht) applyStop(s2);
+        g.phase = 'h2'; g.t = H; g.on.forEach(id => g.stintStart[id] = H);
+      }
+      g.running = true; g.last = Date.now();
+    }
+    save(); renderGame();
+  };
+  const ds = $('#doSub'); if (ds) ds.onclick = () => { tick(); applyStop(st); renderGame(); };
+  $('main').querySelectorAll('[data-p]').forEach(b => b.onclick = () => { tick(); tapPlayer(b.dataset.p); });
+  wireSaveCard();
+  $('#rp').onclick = () => { tick(); replan(); renderGame(); };
+  const hb = $('#hereBtn'); if (hb) hb.onclick = () => { showHere = !showHere; renderGame(); };
+  $('main').querySelectorAll('[data-here]').forEach(b => b.onclick = () => { const p = byId(b.dataset.here); setHere(p.id, !p.here); plan = null; renderGame(); });
+  $('#endg').onclick = e => {
+    const b = e.target;
+    if (g.phase === 'done') { S.game = null; save(); setTab('plan'); return; }
+    if (!armedEnd()) { endArm = Date.now(); renderGame(); return; }
+    tick(); g.running = false; g.phase = 'done'; save(); renderGame();
+  };
+}
+
+let endArm = 0;
+function armedEnd() { return Date.now() - endArm < 4000; }
+// Do not redraw while a finger is down, so taps are never lost
+let pressing = false;
+document.addEventListener('pointerdown', () => { pressing = true; }, true);
+const release = () => setTimeout(() => { pressing = false; }, 80);
+document.addEventListener('pointerup', release, true);
+document.addEventListener('pointercancel', release, true);
+// Clock loop
+let lastSec = -1;
+setInterval(() => {
+  const g = S.game;
+  if (!g || !g.running) return;
+  const before = g.phase;
+  tick();
+  const sec = Math.floor(g.t);
+  if (S.tab === 'game' && !pressing && (sec !== lastSec || g.phase !== before)) { lastSec = sec; renderGame(); }
+  if (sec % 5 === 0) save();
+  const st = nextStop();
+  if (st && !st.ht && Math.abs(st.t - g.t) < 0.3) buzz();
+}, 250);
+document.addEventListener('visibilitychange', () => { if (S.game && S.game.running) { tick(); save(); if (S.tab === 'game') renderGame(); } });
+
+// Resume after reload: clock keeps counting while the page was closed
+if (S.game && S.game.running) tick();
+
+// ---------- Season log ----------
+// Games live in the artifact's db ("games" collection). Unsynced games wait in S.pending
+// (this device) and upload when the store answers.
+let seasonMsg = '', openGame = null, showAdd = false, delArm = null;
+let DB = null, GAMES = null, dbGames = [], gamesState = 'loading'; // loading | ready | cache | local | slow | error
+if (!Array.isArray(S.pending)) S.pending = [];
+const todayStr = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const newGameId = () => 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const r1 = x => Math.round(x * 10) / 10;
+function rerenderSeason() { if (S.tab === 'season' && !pressing) renderSeason(); if (S.tab === 'game' && S.game && S.game.phase === 'done' && !pressing) renderGame(); }
+
+(async () => {
+  await Promise.resolve();
+  let db = null;
+  try { db = (window.claude && typeof window.claude.use === 'function') ? await window.claude.use('db') : null; } catch (e) { db = null; }
+  let uid = null;
+  try { const u = (window.claude && typeof window.claude.use === 'function') ? await window.claude.use('user') : null; uid = u ? await u.id() : null; } catch (e) { uid = null; }
+  if (!(window.claude && typeof window.claude.use === 'function')) { gamesState = 'device'; rerenderSeason(); return; }
+  if (!db || !uid) { gamesState = 'local'; rerenderSeason(); return; }
+  DB = db; GAMES = 'data/users/' + uid;
+  const timer = setTimeout(() => { if (gamesState === 'loading' || gamesState === 'cache') { gamesState = 'slow'; rerenderSeason(); } }, 10000);
+  try {
+    db.collection(GAMES).onSnapshot(snap => {
+      dbGames = snap.docs.map(d => Object.assign({}, d.data(), { id: d.id }));
+      if (!snap.metadata.fromCache) { clearTimeout(timer); gamesState = 'ready'; flushPending(); }
+      else if (gamesState !== 'ready') gamesState = 'cache';
+      rerenderSeason();
+    }, err => { clearTimeout(timer); gamesState = 'error'; rerenderSeason(); });
+  } catch (e) { gamesState = 'error'; rerenderSeason(); }
+})();
+
+let flushing = false;
+async function flushPending() {
+  if (!DB || flushing || !S.pending.length) return;
+  flushing = true;
+  try {
+    while (S.pending.length) {
+      const rec = S.pending[0];
+      try { await DB.collection(GAMES).doc(rec.id).set(rec); }
+      catch (e) {
+        if (e && e.code === 'unavailable') { await new Promise(r => setTimeout(r, 1500 + Math.random() * 1500)); try { await DB.collection(GAMES).doc(rec.id).set(rec); } catch (e2) { break; } }
+        else { if (e && e.code === 'invalid_argument') { gamesState = 'local'; } break; }
+      }
+      S.pending.shift(); save();
+    }
+  } finally { flushing = false; rerenderSeason(); }
+}
+function allGames() {
+  const m = new Map();
+  dbGames.forEach(g => m.set(g.id, Object.assign({}, g, { synced: true })));
+  S.pending.forEach(g => { if (!m.has(g.id)) m.set(g.id, Object.assign({}, g, { synced: false })); });
+  return [...m.values()].sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.savedAt).localeCompare(String(a.savedAt)));
+}
+function storeGame(rec) { S.pending.push(rec); save(); flushPending(); }
+async function deleteGame(id) {
+  const i = S.pending.findIndex(g => g.id === id);
+  if (i >= 0) { S.pending.splice(i, 1); save(); }
+  if (DB) { try { await DB.collection(GAMES).doc(id).delete(); } catch (e) { seasonMsg = 'Could not delete. Try again when you have a signal.'; } }
+  rerenderSeason();
+}
+function liveRecord(meta) {
+  const g = S.game;
+  const minutes = {};
+  Object.keys(g.played).forEach(id => { const p = byId(id); minutes[p ? p.name : id] = r1(g.played[id] / 60); });
+  const present = Object.keys(g.played).filter(id => (byId(id) && byId(id).here) || g.played[id] > 0).map(id => (byId(id) ? byId(id).name : id));
+  const absent = S.players.filter(p => !present.includes(p.name)).map(p => p.name);
+  return {
+    id: newGameId(), date: meta.date, opponent: meta.opponent, note: meta.note,
+    us: meta.us, them: meta.them, gameMin: r1(g.t / 60), field: S.cfg.field,
+    minutes, present, absent, low: S.players.filter(p => p.low).map(p => p.name),
+    log: g.log.map(l => ({ t: Math.round(l.t), txt: String(l.txt).replace(/&amp;/g, '&') })),
+    savedAt: new Date().toISOString(), source: 'live'
+  };
+}
+function scoreVal(v) { return v === '' || v == null || isNaN(+v) ? null : +v; }
+
+// Save card shown on the Game tab after full time
+function saveCardHtml() {
+  const g = S.game;
+  if (!g || g.phase !== 'done') return '';
+  if (g.savedId) {
+    const synced = gamesState !== 'device' && !S.pending.some(p => p.id === g.savedId);
+    return `<div class="card saved"><b>✓ Saved to the season log</b><p class="hint">${synced ? 'Saved online.' : (gamesState === 'device' ? 'Saved in this browser.' : 'Saved on this phone. It uploads when the log can connect.')}</p><button class="btn alt" id="toSeason">Open the season log</button></div>`;
+  }
+  return `<div class="card next due">
+    <h2>Save this game to the season log</h2>
+    <div class="form">
+      <label>Date<input type="date" id="sv-date" value="${todayStr()}"></label>
+      <label>Opponent<input id="sv-opp" placeholder="Team name (optional)" autocomplete="off"></label>
+      <div class="row gap"><label>${esc(teamName())}<input id="sv-us" type="number" inputmode="numeric" min="0" placeholder="–"></label><label>Them<input id="sv-them" type="number" inputmode="numeric" min="0" placeholder="–"></label></div>
+      <label>Note<input id="sv-note" placeholder="Optional" autocomplete="off"></label>
+    </div>
+    <button class="btn" id="sv-go">Save game</button>
+  </div>`;
+}
+function wireSaveCard() {
+  const go = $('#sv-go');
+  if (go) go.onclick = () => {
+    const rec = liveRecord({ date: $('#sv-date').value || todayStr(), opponent: $('#sv-opp').value.trim(), note: $('#sv-note').value.trim(), us: scoreVal($('#sv-us').value), them: scoreVal($('#sv-them').value) });
+    S.game.savedId = rec.id; storeGame(rec); renderGame();
+  };
+  const ts = $('#toSeason'); if (ts) ts.onclick = () => setTab('season');
+}
+
+// ---------- Season tab ----------
+function seasonStats(list) {
+  const st = {};
+  list.forEach(g => {
+    const len = +g.gameMin || 50;
+    const names = new Set([...(g.present || []), ...Object.keys(g.minutes || {}).filter(n => (g.minutes[n] || 0) > 0)]);
+    names.forEach(n => {
+      const s = st[n] || (st[n] = { name: n, gp: 0, min: 0, poss: 0 });
+      s.gp++; s.min += +(g.minutes && g.minutes[n]) || 0; s.poss += len;
+    });
+  });
+  return Object.values(st).map(s => Object.assign(s, { avg: s.gp ? s.min / s.gp : 0, pct: s.poss ? s.min / s.poss : 0 }));
+}
+function shortDate(d) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || ''); return m ? (+m[2]) + '/' + (+m[3]) : esc(d || '?'); }
+function csv(list) {
+  const names = [...new Set(list.flatMap(g => Object.keys(g.minutes || {})))].sort();
+  const q = v => /[",\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v);
+  const rows = [['Date', 'Opponent', teamName(), 'Them', 'Note', ...names].map(q).join(',')];
+  list.slice().reverse().forEach(g => rows.push([g.date, g.opponent || '', g.us ?? '', g.them ?? '', g.note || '', ...names.map(n => (g.present || []).includes(n) || (g.minutes && g.minutes[n] > 0) ? (g.minutes[n] ?? 0) : '')].map(q).join(',')));
+  return rows.join('\n');
+}
+function renderSeason() {
+  const list = allGames();
+  const stats = seasonStats(list).sort((a, b) => b.avg - a.avg);
+  const lowSet = new Set(S.players.filter(p => p.low).map(p => p.name));
+  const status = {
+    loading: 'Loading the season log…', cache: 'Showing saved copy. Checking for updates…', slow: 'Cannot reach the season log now. Games you save stay on this phone and upload later.',
+    error: 'The season log is not available now. Games you save stay on this phone.', device: 'Games are saved in this browser on this device. Use “Copy season as CSV” to keep a backup.', local: 'Games are saved on this phone only. To save online, sign in to Claude and ask the person who shared this app to make you an Editor.', ready: ''
+  }[gamesState];
+  const pend = gamesState === 'device' ? 0 : S.pending.length;
+  const maxAvg = Math.max(1, ...stats.map(s => s.avg));
+  $('main').innerHTML = `
+  ${status || pend ? `<div class="card note">${status ? esc(status) : ''}${pend ? `<div>${pend} game${pend > 1 ? 's' : ''} not uploaded yet.</div>` : ''}</div>` : ''}
+  ${seasonMsg ? `<div class="card note warn">${esc(seasonMsg)}</div>` : ''}
+  <div class="card">
+    <div class="row between"><h2>Season playing time</h2><span class="pill">${list.length} game${list.length === 1 ? '' : 's'}</span></div>
+    ${stats.length ? `
+    <table class="stats">
+      <tr><th>Player</th><th>GP</th><th>Min</th><th>Avg</th><th>%</th></tr>
+      ${stats.map(s => `<tr><td class="nm">${lowSet.has(s.name) ? '🐢 ' : ''}${esc(s.name)}</td><td>${s.gp}</td><td>${fmin(s.min)}</td>
+        <td><div class="avg"><div class="avgbar" style="width:${s.avg / maxAvg * 100}%"></div><span>${fmin(r1(s.avg))}</span></div></td><td>${Math.round(s.pct * 100)}</td></tr>`).join('')}
+    </table>
+    <p class="hint">GP = games present. Avg = minutes per game present. % = share of the minutes in those games.</p>` : '<p class="mut">No games yet. After full time, save the game from the Game tab. You can also add an earlier game by hand.</p>'}
+  </div>
+  ${list.length > 1 ? `<div class="card"><h2>Minutes by game</h2><div class="gridwrap"><table class="grid bygame">
+    <tr><th></th>${list.slice().reverse().map(g => `<th>${shortDate(g.date)}</th>`).join('')}</tr>
+    ${stats.map(s => `<tr><td class="nm">${esc(s.name)}</td>${list.slice().reverse().map(g => { const here = (g.present || []).includes(s.name) || (g.minutes && g.minutes[s.name] > 0); return `<td class="mc ${here ? '' : 'abs'}">${here ? fmin((g.minutes && g.minutes[s.name]) || 0) : '–'}</td>`; }).join('')}</tr>`).join('')}
+  </table></div><p class="hint">– = not at that game.</p></div>` : ''}
+  <div class="card">
+    <h2>Games</h2>
+    ${list.map(g => `
+      <div class="gm">
+        <button class="gmh" data-open="${esc(g.id)}">
+          <b>${shortDate(g.date)}</b><span>${g.opponent ? 'vs ' + esc(g.opponent) : 'Game'}${g.us != null && g.them != null ? ` · ${esc(g.us)}–${esc(g.them)}` : ''}</span>
+          <small>${g.synced || gamesState === 'device' ? '' : '⏳ '}${openGame === g.id ? '▲' : '▼'}</small>
+        </button>
+        ${openGame === g.id ? `<div class="gmb">
+          ${g.note ? `<p class="hint">${esc(g.note)}</p>` : ''}
+          ${Object.entries(g.minutes || {}).filter(([n, v]) => (g.present || []).includes(n) || v > 0).sort((a, b) => b[1] - a[1]).map(([n, v]) => `<div class="kv"><span>${esc(n)}</span><b>${fmin(v)} min</b></div>`).join('')}
+          ${(g.absent || []).length ? `<p class="hint">Not here: ${g.absent.map(esc).join(', ')}</p>` : ''}
+          ${(g.log || []).length ? `<details><summary>Sub log</summary>${g.log.map(l => `<div class="log"><b>${l.t >= (g.gameMin || 50) * 30 ? '2H ' + fmt(l.t - (g.gameMin || 50) * 30) : fmt(l.t)}</b> ${esc(l.txt)}</div>`).join('')}</details>` : ''}
+          <button class="btn alt ${delArm === g.id ? 'warnb' : ''}" data-del="${esc(g.id)}">${delArm === g.id ? 'Tap again to delete this game' : 'Delete game'}</button>
+        </div>` : ''}
+      </div>`).join('') || '<p class="mut">No games saved.</p>'}
+  </div>
+  <div class="card">
+    <button class="btn alt" id="addBtn">${showAdd ? 'Cancel' : '+ Add an earlier game by hand'}</button>
+    ${showAdd ? `<div class="form mt">
+      <label>Date<input type="date" id="ad-date" value="${todayStr()}"></label>
+      <label>Opponent<input id="ad-opp" placeholder="Optional" autocomplete="off"></label>
+      <div class="row gap"><label>Game minutes<input id="ad-len" type="number" inputmode="numeric" value="${S.cfg.half * 2}"></label><label>${esc(teamName())}<input id="ad-us" type="number" inputmode="numeric" placeholder="–"></label><label>Them<input id="ad-them" type="number" inputmode="numeric" placeholder="–"></label></div>
+      <p class="hint">Minutes for each player. Leave blank if the player was not there.</p>
+      ${S.players.map((p, i) => `<label class="kv"><span>${esc(p.name)}</span><input class="mininp" data-mi="${i}" type="number" inputmode="decimal" min="0" placeholder="–"></label>`).join('')}
+      <label>Note<input id="ad-note" placeholder="Optional" autocomplete="off"></label>
+      <button class="btn" id="ad-go">Save game</button>
+    </div>` : ''}
+  </div>
+  ${list.length ? `<button class="btn alt" id="copyCsv">Copy season as CSV (for Google Sheets)</button><p class="hint center" id="csvMsg"></p>` : ''}`;
+
+  $('main').querySelectorAll('[data-open]').forEach(b => b.onclick = () => { openGame = openGame === b.dataset.open ? null : b.dataset.open; delArm = null; renderSeason(); });
+  $('main').querySelectorAll('[data-del]').forEach(b => b.onclick = () => { const id = b.dataset.del; if (delArm !== id) { delArm = id; renderSeason(); return; } delArm = null; openGame = null; deleteGame(id); });
+  $('#addBtn').onclick = () => { showAdd = !showAdd; renderSeason(); };
+  const ad = $('#ad-go');
+  if (ad) ad.onclick = () => {
+    const minutes = {}, present = [], absent = [];
+    $('main').querySelectorAll('[data-mi]').forEach(inp => { const p = S.players[+inp.dataset.mi]; if (inp.value === '') absent.push(p.name); else { minutes[p.name] = r1(+inp.value || 0); present.push(p.name); } });
+    if (!present.length) { seasonMsg = 'Enter minutes for at least one player.'; renderSeason(); seasonMsg = ''; return; }
+    storeGame({ id: newGameId(), date: $('#ad-date').value || todayStr(), opponent: $('#ad-opp').value.trim(), note: $('#ad-note').value.trim(), us: scoreVal($('#ad-us').value), them: scoreVal($('#ad-them').value), gameMin: +$('#ad-len').value || S.cfg.half * 2, field: S.cfg.field, minutes, present, absent, low: S.players.filter(p => p.low).map(p => p.name), log: [], savedAt: new Date().toISOString(), source: 'manual' });
+    showAdd = false; renderSeason();
+  };
+  const cc = $('#copyCsv');
+  if (cc) cc.onclick = async () => {
+    try { await navigator.clipboard.writeText(csv(list)); $('#csvMsg').textContent = 'Copied. Paste it into a Google Sheet.'; }
+    catch (e) { $('#csvMsg').innerHTML = '<textarea class="copybox" readonly>' + esc(csv(list)) + '</textarea>'; }
+  };
+}
+render();
+
+
+// Offline support when served from a website
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+}
+</script>
+</body>
+</html>
