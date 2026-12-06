@@ -490,7 +490,7 @@ function renderRoster() {
         </div>`).join('')}
     </div>
     ${S.players.length ? '' : '<p class="mut">No players yet. Add your players below. New here? <button class="linkbtn" id="firstHelp">Read the FAQ</button></p>'}
-    <form id="addf" class="row"><input id="addn" placeholder="Add a player" autocomplete="off"><button class="btn sm">Add</button></form>
+    <form id="addf" class="row"><input id="addn" placeholder="Add a player" autocomplete="off" autocapitalize="words" enterkeyhint="enter"><button class="btn sm">Add</button></form>
   </div>
   <div class="card">
     <h2>Game rules</h2>
@@ -544,10 +544,12 @@ function renderRoster() {
   $('#addf').onsubmit = e => {
     e.preventDefault();
     const v = $('#addn').value.trim();
-    if (!v) return;
+    if (!v) { $('#addn').focus(); return; }
     let id = v; while (byId(id)) id += '*';
     S.players.push({ id, name: v, here: true, low: false, starter: false });
     save(); renderRoster();
+    // Keep the cursor in the box so the next name can be typed at once
+    const inp = $('#addn'); if (inp) { inp.focus(); try { inp.scrollIntoView({ block: 'nearest' }); } catch (e) {} }
   };
   $('main').querySelectorAll('[data-step]').forEach(b => b.onclick = () => {
     const [k, d, lo, hi] = b.dataset.step.split(',');
