@@ -14,14 +14,12 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Put Me In, Coach</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#fff7f1;--card:#fff;--ink:#22190f;--mut:#86776b;--line:#efe2d7;--fire:#e4521b;--fire2:#f59e0b;--soft:#fdeadf;--on:#15803d;--onSoft:#dcf5e3;--offSoft:#fde4e2;--off:#b42318;--sel:#2563eb}
 @media (prefers-color-scheme:dark){:root{--bg:#16110d;--card:#211a14;--ink:#f7eee6;--mut:#a8998c;--line:#3a2f27;--soft:#3b2216;--onSoft:#123620;--offSoft:#3f1714;--on:#4ade80;--off:#f87171;--sel:#60a5fa}}
 *{box-sizing:border-box}
 html,body{margin:0}
-body{font-family:Inter,system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);-webkit-tap-highlight-color:transparent;font-size:15px}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,system-ui,sans-serif;background:var(--bg);color:var(--ink);-webkit-tap-highlight-color:transparent;font-size:15px}
 button,input,textarea{font:inherit;color:inherit}
 input,textarea,select{font-size:16px !important}
 button{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -31,7 +29,7 @@ header{background:linear-gradient(135deg,var(--fire),var(--fire2));color:#fff;pa
 main{padding-bottom:calc(40px + env(safe-area-inset-bottom)) !important}
 .brand{display:flex;align-items:center;gap:10px;max-width:720px;margin:0 auto}
 .brand svg{width:34px;height:34px;flex:none}
-h1{font-family:'Barlow Condensed',sans-serif;font-size:27px;margin:0;letter-spacing:.4px;line-height:1}
+h1{font-family:'Avenir Next Condensed','Roboto Condensed','Arial Narrow','Segoe UI',system-ui,sans-serif;font-stretch:condensed;font-size:27px;margin:0;letter-spacing:.4px;line-height:1}
 .sub{opacity:.92;font-size:12.5px;margin-top:3px}
 nav{display:flex;gap:4px;margin:14px auto 0;max-width:720px}
 nav button{flex:1;border:0;background:rgba(255,255,255,.2);color:#fff;font-weight:600;padding:11px 0;border-radius:12px 12px 0 0;cursor:pointer}
@@ -84,8 +82,8 @@ h2.mt{margin-top:14px}
 .stop{display:flex;gap:10px;padding:10px 0;border-top:1px dashed var(--line);align-items:flex-start}
 .stop.start{border-top:0}
 .stop.ht{border-top:2px solid var(--fire)}
-.when{width:66px;flex:none;font-weight:700;font-family:'Barlow Condensed',sans-serif;font-size:19px;line-height:1.1}
-.when small{display:block;font-family:Inter;font-weight:500;font-size:11px;color:var(--mut)}
+.when{width:66px;flex:none;font-weight:700;font-family:'Avenir Next Condensed','Roboto Condensed','Arial Narrow','Segoe UI',system-ui,sans-serif;font-stretch:condensed;font-size:19px;line-height:1.1}
+.when small{display:block;font-family:inherit;font-weight:500;font-size:11px;color:var(--mut)}
 .who{display:flex;flex-wrap:wrap;gap:5px}
 .chip{font-size:13px;font-weight:600;padding:5px 9px;border-radius:99px;background:var(--soft)}
 .chip.on{background:var(--onSoft);color:var(--on)}
@@ -105,7 +103,7 @@ h2.mt{margin-top:14px}
 /* game */
 .clock{text-align:center}
 .clock .half{font-weight:600;color:var(--fire);text-transform:uppercase;font-size:12px;letter-spacing:1px}
-.clock .time{font-family:'Barlow Condensed',sans-serif;font-size:64px;font-weight:700;line-height:1;margin:4px 0 2px;font-variant-numeric:tabular-nums}
+.clock .time{font-family:'Avenir Next Condensed','Roboto Condensed','Arial Narrow','Segoe UI',system-ui,sans-serif;font-stretch:condensed;font-size:64px;font-weight:700;line-height:1;margin:4px 0 2px;font-variant-numeric:tabular-nums}
 .clock .time small{font-size:22px;color:var(--mut)}
 .next.due{border:2px solid var(--fire);animation:pulse 1.4s ease-in-out infinite}
 @keyframes pulse{50%{box-shadow:0 0 0 6px rgba(228,82,27,.18)}}
@@ -150,7 +148,7 @@ h2.mt{margin-top:14px}
 .gm{border-top:1px solid var(--line)}
 .gm:first-of-type{border-top:0}
 .gmh{display:flex;width:100%;align-items:center;gap:10px;background:none;border:0;padding:11px 0;cursor:pointer;text-align:left}
-.gmh b{font-family:'Barlow Condensed',sans-serif;font-size:19px;width:48px}
+.gmh b{font-family:'Avenir Next Condensed','Roboto Condensed','Arial Narrow','Segoe UI',system-ui,sans-serif;font-stretch:condensed;font-size:19px;width:48px}
 .gmh span{flex:1;font-size:14px}
 .gmh small{color:var(--mut)}
 .gmb{padding:0 0 12px}
@@ -409,6 +407,15 @@ const FAQ = [
     ['How do I keep a record of the season?', `<p>After full time, save the game from the Game tab. The <b>Season</b> tab shows minutes for each player. Tap <b>Copy season as CSV</b> to keep a backup or to paste the data into a spreadsheet.</p>`],
     ['What if I get a new phone or clear my browser?', `<p>The roster and season log do not move by themselves. Before you change, share your team link to yourself and copy the season CSV. On the new phone, import the team link.</p>`],
     ['How do I get updates?', `<p>Updates come automatically when you open the app with an internet connection.</p>`]
+  ]],
+  ['Privacy', [
+    ['What data does the app collect?', `<p>None. Your roster, games, and season log stay only on your device. The app has no accounts, no cookies, no ads, no analytics, and no tracking, and it does not send your data anywhere.</p>`],
+    ['Who can see my players\' names?', `<p>Only people who can use your device, and people you send a team link to. A team link has the player names inside it, so share it only with your coaches.</p>
+      <p>The team data is in the part of the link after the <b>#</b>. Browsers do not send that part to the website.</p>
+      <p>Tip: use first names or nicknames, not full names.</p>`],
+    ['Does the website record anything?', `<p>The app is hosted on GitHub Pages. GitHub records the IP address of each visitor for security. It does not get your roster or games. See the <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">GitHub Privacy Statement</a>.</p>
+      <p>If you open the app from a <b>bit.ly</b> link, Bitly counts the click and can show an ad. The app on your home screen opens directly, with no Bitly page.</p>`],
+    ['How do I delete my data?', `<ul><li><b>Roster and rules:</b> Roster tab → <b>Clear roster and settings</b>.</li><li><b>Saved games:</b> Season tab → open a game → <b>Delete game</b>.</li><li><b>Everything:</b> delete the app from your home screen, or clear this website's data in your browser settings.</li></ul>`]
   ]]
 ];
 function renderHelp() {
@@ -500,6 +507,7 @@ function renderRoster() {
   <div class="card">
     <h2>Share this team</h2>
     <p class="hint">Send a link to your other coaches. When they open it, they tap Import and get your roster, ⭐, 🐢 and game rules. Changes later are not shared: send a new link.</p>
+    <p class="hint">🔒 The link has your player names in it. Share it only with your coaches.</p>
     ${S.players.length ? '<button class="btn" id="shareBtn">Share team link</button>' : ''}
     <div class="form mt"><label>Got a team link? Paste it here<input id="impIn" placeholder="Paste the link" autocomplete="off" autocapitalize="off" spellcheck="false"></label></div>
     <button class="btn alt" id="impGo">Import from link</button>
