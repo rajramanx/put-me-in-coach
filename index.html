@@ -389,7 +389,7 @@ function teamList() {
 }
 function stashTeam() { const o = {}; TEAM_KEYS.forEach(k => o[k] = S[k]); S.others[S.teamId] = JSON.parse(JSON.stringify(o)); }
 function resetTeamView() {
-  plan = null; pendingImport = null; openGame = null; showAdd = false; delArm = null; showHere = false; delTeamArm = false;
+  plan = null; pendingImport = null; openGame = null; showAdd = false; delArm = null; showHere = false; delTeamArm = false; htAsk = false;
 }
 function openTeam(id) {
   if (id === S.teamId || !S.others[id]) return;
@@ -480,7 +480,7 @@ const FAQ = [
     ['What does "Sub stops per half: Auto" mean?', `<p>The app chooses the smallest number of stops that lets every player play in each half. You can choose a number yourself.</p>`]
   ]],
   ['During the game', [
-    ['How do I run a game?', `<ol><li>Tap <b>Kick off</b> to start the clock.</li><li>The <b>Next sub</b> card shows who goes in and who comes out, and when. It flashes when a sub is due.</li><li>When the players change on the field, tap <b>Make this sub</b>.</li><li>At halftime, the clock stops. Make the halftime change, then tap <b>Start 2nd half</b>.</li></ol>`],
+    ['How do I run a game?', `<ol><li>Tap <b>Kick off</b> to start the clock.</li><li>The <b>Next sub</b> card shows who goes in and who comes out, and when. It flashes when a sub is due.</li><li>When the players change on the field, tap <b>Make this sub</b>.</li><li>At halftime, the clock stops. Make the halftime change, then tap <b>Start 2nd half</b>. If you did not make the change, the app asks which players start the 2nd half.</li></ol>`],
     ['A player did not come, came late, or left early.', `<p>On the Game tab, tap <b>Who's here?</b> and tap the player's name. If he was on the field, the bench player who is most behind on minutes goes in. The rest of the plan updates.</p>`],
     ['How do I swap a player by hand?', `<p>Tap a player on the field, then tap a player on the bench. They swap, and the plan updates.</p>`],
     ['The referee stopped play, or our clock is different.', `<p>Tap <b>Pause</b> and <b>Resume</b> as you need. Make each sub when it really happens on the field. The minutes count from the time you tap.</p>`],
@@ -851,6 +851,26 @@ function replan() {
   g.next = fixedFirst ? 1 : 0;
   save();
 }
+let htAsk = false;
+function startSecondHalf() {
+  const g = S.game, H = S.cfg.half * 60;
+  g.phase = 'h2'; g.t = H; g.on.forEach(id => g.stintStart[id] = H);
+  g.running = true; g.last = Date.now();
+  save(); renderGame();
+}
+function htAskHtml() {
+  const g = S.game; if (!htAsk || !g || g.phase !== 'ht') return '';
+  const s2 = nextStop(); if (!s2 || !s2.ht) return '';
+  return `<div class="card next due" id="htAsk">
+    <h2>You did not make the halftime change</h2>
+    <p class="hint">Who starts the 2nd half on the field?</p>
+    <div class="who" style="margin:8px 0">${s2.ins.map(id => `<span class="chip in">↑ ${nm(id)}</span>`).join('')}${s2.outs.map(id => `<span class="chip out">↓ ${nm(id)}</span>`).join('')}</div>
+    <button class="btn" id="htUse">Use the planned lineup</button>
+    <button class="btn alt" id="htKeep">Keep the current players (${g.on.map(nm).join(', ')})</button>
+    <p class="hint">If you keep the current players, the app makes a new plan for the 2nd half.</p>
+    <button class="link" id="htCancel">Cancel: do not start yet</button>
+  </div>`;
+}
 function tapPlayer(id) {
   const g = S.game;
   if (g.phase === 'done') return;
@@ -909,7 +929,8 @@ function renderGame() {
     </div>
   </div>
   ${saveCardHtml()}
-  ${nextHtml}
+  ${htAskHtml()}
+  ${htAsk && g.phase === 'ht' ? '' : nextHtml}
   <div class="card">
     <div class="row between"><h2>On the field (${g.on.length})</h2></div>
     <div class="pls">${g.on.map(id => chip(id, true)).join('')}</div>
@@ -940,13 +961,22 @@ function renderGame() {
       if (g.phase === 'pre') g.phase = 'h1';
       if (g.phase === 'ht') {
         const s2 = nextStop();
+        // A planned halftime change that was not made yet: ask, do not guess
+        if (s2 && s2.ht && s2.ins.length) { htAsk = true; save(); renderGame(); const c = $('#htAsk'); if (c) c.scrollIntoView({ block: 'center' }); return; }
         if (s2 && s2.ht) applyStop(s2);
-        g.phase = 'h2'; g.t = H; g.on.forEach(id => g.stintStart[id] = H);
+        startSecondHalf(); return;
       }
       g.running = true; g.last = Date.now();
     }
     save(); renderGame();
   };
+  const hu = $('#htUse'); if (hu) hu.onclick = () => { const s2 = nextStop(); if (s2 && s2.ht) applyStop(s2); htAsk = false; startSecondHalf(); };
+  const hk = $('#htKeep'); if (hk) hk.onclick = () => {
+    g.htDone = true; g.on.forEach(id => g.stintStart[id] = H);
+    g.log.push({ t: g.t, txt: 'Halftime: kept the same players' });
+    replan(); htAsk = false; startSecondHalf();
+  };
+  const hc = $('#htCancel'); if (hc) hc.onclick = () => { htAsk = false; renderGame(); };
   const ds = $('#doSub'); if (ds) ds.onclick = () => { tick(); applyStop(st); renderGame(); };
   $('main').querySelectorAll('[data-p]').forEach(b => b.onclick = () => { tick(); tapPlayer(b.dataset.p); });
   wireSaveCard();
