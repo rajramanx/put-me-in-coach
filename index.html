@@ -169,6 +169,8 @@ nav button{font-size:13.5px}
 .faq h3{font-size:12px;text-transform:uppercase;letter-spacing:.8px;color:var(--fire);margin:18px 0 2px}
 .faq h3:first-child{margin-top:4px}
 .linkbtn{background:none;border:0;padding:0;color:var(--fire);font-weight:600;text-decoration:underline;cursor:pointer;font-size:inherit}
+.teambtn{background:none;border:0;padding:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;text-decoration:underline;text-decoration-color:rgba(255,255,255,.5);text-underline-offset:2px}
+.form select{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 11px;color:var(--ink);width:100%;min-height:44px}
 .log{font-size:13px;padding:5px 0;border-top:1px solid var(--line)}
 .log:first-of-type{border-top:0}
 .log b{display:inline-block;width:62px;font-variant-numeric:tabular-nums}
@@ -178,7 +180,7 @@ nav button{font-size:13.5px}
 <header>
   <div class="brand">
     <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="rgba(255,255,255,.18)"/><path d="M20 6c2 6 9 8 9 17a9 9 0 0 1-18 0c0-4 2-6 4-8 0 3 1 5 3 5-1-5 0-10 2-14z" fill="#fff"/><path d="M20 20c1 3 4 4 4 7a4 4 0 0 1-8 0c0-2 1-3 2-4 0 1 1 2 1 2 0-2 0-3 1-5z" fill="#f59e0b"/></svg>
-    <div><h1>PUT ME IN, COACH</h1><div class="sub"><span id="teamName">My Team</span> · fair minutes, few stops</div></div>
+    <div><h1>PUT ME IN, COACH</h1><div class="sub"><button id="teamName" class="teambtn" aria-label="Change team">My Team</button> · fair minutes, few stops</div></div>
     <button id="helpBtn" class="helpbtn" aria-label="Help and FAQ">?</button>
   </div>
   <nav>
@@ -336,8 +338,58 @@ let S;
 try { S = JSON.parse(localStorage.getItem(KEY)) || null; } catch (e) { S = null; }
 if (!S || !S.players) S = JSON.parse(JSON.stringify(DEFAULT));
 if (typeof S.team !== 'string') S.team = 'My Team';
+if (!Array.isArray(S.pending)) S.pending = [];
+// Multiple teams: the open team's data is in S (team, players, cfg, seed, game, pending); the others wait in S.others
+const TEAM_KEYS = ['team', 'players', 'cfg', 'seed', 'game', 'pending'];
+const newTeamId = () => 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+if (!S.teamId) S.teamId = newTeamId();
+if (!S.others || typeof S.others !== 'object' || Array.isArray(S.others)) S.others = {};
 const teamName = () => S.team.trim() || 'My Team';
-function paintTeam() { const h = document.getElementById('teamName'); if (h) h.textContent = teamName(); }
+function paintTeam() {
+  const h = document.getElementById('teamName');
+  if (h) h.textContent = teamName() + (Object.keys(S.others).length ? ' ▾' : '');
+}
+function teamList() {
+  const others = Object.entries(S.others).map(([id, t]) => ({ id, name: (String(t.team || '').trim() || 'My Team'), live: !!(t.game && t.game.running) }));
+  others.sort((a, b) => a.name.localeCompare(b.name));
+  return [{ id: S.teamId, name: teamName(), live: !!(S.game && S.game.running) }].concat(others);
+}
+function stashTeam() { const o = {}; TEAM_KEYS.forEach(k => o[k] = S[k]); S.others[S.teamId] = JSON.parse(JSON.stringify(o)); }
+function resetTeamView() {
+  plan = null; pendingImport = null; openGame = null; showAdd = false; delArm = null; showHere = false; delTeamArm = false;
+}
+function openTeam(id) {
+  if (id === S.teamId || !S.others[id]) return;
+  if (S.game && S.game.running) tick();
+  stashTeam();
+  const t = S.others[id]; delete S.others[id];
+  TEAM_KEYS.forEach(k => S[k] = t[k]);
+  if (!Array.isArray(S.pending)) S.pending = [];
+  if (!S.cfg) S.cfg = JSON.parse(JSON.stringify(DEFAULT.cfg));
+  S.teamId = id;
+  if (S.game && S.game.running) tick();   // catch the clock up for a game that ran while hidden
+  resetTeamView(); save();
+}
+function addTeam(name) {
+  if (S.game && S.game.running) tick();
+  stashTeam();
+  S.teamId = newTeamId(); S.team = name || 'New Team'; S.players = [];
+  S.cfg = JSON.parse(JSON.stringify(DEFAULT.cfg)); S.seed = 0; S.game = null; S.pending = [];
+  resetTeamView(); save();
+}
+function deleteOpenTeam() {
+  const ids = Object.keys(S.others);
+  if (!ids.length) { S.team = 'My Team'; S.players = []; S.cfg = JSON.parse(JSON.stringify(DEFAULT.cfg)); S.seed = 0; S.game = null; S.pending = []; }
+  else {
+    const next = teamList().filter(t => t.id !== S.teamId)[0].id;
+    const t = S.others[next]; delete S.others[next];
+    TEAM_KEYS.forEach(k => S[k] = t[k]); if (!Array.isArray(S.pending)) S.pending = [];
+    S.teamId = next;
+  }
+  resetTeamView(); save();
+}
+const teamIsEmpty = () => !S.players.length && !S.pending.length && !S.game;
+let delTeamArm = false;
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 
 const $ = s => document.querySelector(s);
@@ -367,6 +419,7 @@ function render() {
   else renderGame();
   const hb = document.getElementById('helpBtn'); if (hb) hb.classList.toggle('act', S.tab === 'help');
 }
+document.getElementById('teamName').onclick = () => { setTab('roster'); const c = document.getElementById('teamCard'); if (c) c.scrollIntoView({ block: 'start' }); };
 document.getElementById('helpBtn').onclick = () => {
   if (S.tab === 'help') { setTab(S.prevTab || 'roster'); return; }
   S.prevTab = S.tab; setTab('help'); window.scrollTo(0, 0);
@@ -380,6 +433,8 @@ const FAQ = [
       <p><b>Computer:</b> in Chrome or Edge, click the install icon at the right end of the address bar.</p>`],
     ['What do I do first?', `<ol><li>On the <b>Roster</b> tab, type your team name and add your players.</li><li>Tap ⭐ for starters and 🐢 for players who should get less time.</li><li>Check the game rules (players on the field, minutes per half, and so on).</li><li>Tap <b>Make the sub plan</b>, then <b>Use this plan in the game</b>.</li></ol>`],
     ['Does it work with no internet at the field?', `<p>Yes. After you open the app one time with a connection, it works with no signal.</p>`],
+    ['Can I manage more than one team?', `<p>Yes. On the <b>Roster</b> tab, tap <b>+ New team</b>. To change teams, choose a team in <b>Open team</b>, or tap the team name at the top of the screen.</p>
+      <p>Each team keeps its own roster, game rules, game in progress and season log. A game clock keeps the correct time even when you open a different team.</p>`],
     ['Is it free? Do I need an account?', `<p>It is free, and you do not need an account. The app has no ads and no tracking.</p>`]
   ]],
   ['The sub plan', [
@@ -401,7 +456,7 @@ const FAQ = [
   ['Sharing and your data', [
     ['How do my assistant coaches get my roster?', `<p>On the Roster tab, tap <b>Share team link</b> and send it. Each coach opens the link and taps <b>Import</b>.</p>
       <p>If the app is on their iPhone home screen, the link opens in Safari, not in the app. So: copy the link, open the app, and paste it in <b>Roster → Share this team</b>.</p>
-      <p>The import is a one-time copy. If you change the roster, send a new link.</p>`],
+      <p>The import adds the team as a new team. Your other teams do not change. The import is a one-time copy: if you change the roster, send a new link.</p>`],
     ['Where is my data saved?', `<p>Only on your device, in this app or browser. It is not sent to a server, and nobody else can see it.</p>
       <p>On an iPhone, the home-screen app and Safari keep separate data. Use the same one each time.</p>`],
     ['How do I keep a record of the season?', `<p>After full time, save the game from the Game tab. The <b>Season</b> tab shows minutes for each player. Tap <b>Copy season as CSV</b> to keep a backup or to paste the data into a spreadsheet.</p>`],
@@ -440,7 +495,11 @@ function parseTeam(text) {
 }
 const clampN = (v, lo, hi, dflt) => { v = +v; return Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v * 100) / 100)) : dflt; };
 function applyImport(d) {
-  S.team = String(d.t || 'My Team').slice(0, 40);
+  if (!teamIsEmpty()) addTeam();
+  const base = String(d.t || 'My Team').trim().slice(0, 36) || 'My Team';
+  const taken = new Set(Object.values(S.others).map(t => String(t.team || '').trim().toLowerCase()));
+  let nm2 = base, k = 2; while (taken.has(nm2.toLowerCase())) nm2 = base + ' ' + k++;
+  S.team = nm2;
   const used = new Set();
   S.players = d.p.slice(0, 40).map(row => {
     const name = String((row && row[0]) || '').trim().slice(0, 30);
@@ -462,6 +521,7 @@ if (pendingImport) { S.tab = 'roster'; try { history.replaceState(null, '', loca
 // ---------- Roster ----------
 function renderRoster() {
   paintTeam();
+  const teams = teamList();
   const n = here().length;
   const c = S.cfg;
   const autoN = autoStops(n, c);
@@ -469,12 +529,17 @@ function renderRoster() {
   ${pendingImport ? `<div class="card next due">
     <h2>Import a team</h2>
     <p><b>${esc(pendingImport.t || 'My Team')}</b> · ${pendingImport.p.length} players</p>
-    <p class="hint">${S.players.length ? 'This replaces your roster and game rules on this phone. Your season log stays.' : 'This adds the roster and game rules to this phone.'}</p>
+    <p class="hint">${teamIsEmpty() ? 'This adds the roster and game rules to this phone.' : 'This adds it as a new team. Your other teams do not change.'}</p>
     <div class="row gap"><button class="btn" id="impYes">Import</button><button class="btn alt" id="impNo">Cancel</button></div>
   </div>` : ''}
-  <div class="card">
-    <h2>Team name</h2>
-    <div class="form"><input id="teamIn" value="${esc(S.team)}" placeholder="My Team" autocomplete="off" maxlength="40"></div>
+  <div class="card" id="teamCard">
+    <div class="row between"><h2>Team</h2>${teams.length > 1 ? `<span class="pill">${teams.length} teams</span>` : ''}</div>
+    <div class="form">
+      ${teams.length > 1 ? `<label>Open team<select id="teamSel">${teams.map(t => `<option value="${esc(t.id)}" ${t.id === S.teamId ? 'selected' : ''}>${esc(t.name)}${t.live ? ' (game on)' : ''}</option>`).join('')}</select></label>` : ''}
+      <label>Team name<input id="teamIn" value="${esc(S.team)}" placeholder="My Team" autocomplete="off" maxlength="40"></label>
+    </div>
+    <div class="row gap"><button class="btn alt" id="newTeam">+ New team</button><button class="btn alt ${delTeamArm ? 'warnb' : ''}" id="delTeam">${delTeamArm ? 'Tap again to delete' : 'Delete team'}</button></div>
+    ${delTeamArm ? `<p class="hint warn">This deletes ${esc(teamName())}: its roster, game rules, game in progress and season log.</p>` : ''}
   </div>
   <div class="card">
     <div class="row between"><h2>Players</h2><span class="pill">${n} here</span></div>
@@ -514,7 +579,7 @@ function renderRoster() {
     ${shareMsg ? `<p class="hint">${shareMsg}</p>` : ''}
   </div>
   <button class="btn big" id="goPlan">Make the sub plan →</button>
-  <button class="link" id="resetAll">Clear roster and settings</button>`;
+  <button class="link" id="resetAll">Clear this roster and game rules</button>`;
 
   $('main').querySelectorAll('[data-act]').forEach(b => b.onclick = () => {
     const p = S.players[+b.dataset.i];
@@ -524,6 +589,9 @@ function renderRoster() {
     plan = null; S.seed = 0; save(); renderRoster();
   });
   $('#teamIn').oninput = e => { S.team = e.target.value; paintTeam(); save(); };
+  const ts = $('#teamSel'); if (ts) ts.onchange = e => { openTeam(e.target.value); renderRoster(); };
+  $('#newTeam').onclick = () => { addTeam(); renderRoster(); const t = $('#teamIn'); if (t) { t.focus(); t.select(); } };
+  $('#delTeam').onclick = () => { if (!delTeamArm) { delTeamArm = true; renderRoster(); setTimeout(() => { if (delTeamArm) { delTeamArm = false; if (S.tab === 'roster' && !pressing) renderRoster(); } }, 5000); return; } delTeamArm = false; deleteOpenTeam(); renderRoster(); };
   const fh = $('#firstHelp'); if (fh) fh.onclick = () => { S.prevTab = 'roster'; setTab('help'); };
   const iy = $('#impYes'); if (iy) iy.onclick = () => { applyImport(pendingImport); pendingImport = null; shareMsg = 'Team imported.'; renderRoster(); shareMsg = ''; };
   const ino = $('#impNo'); if (ino) ino.onclick = () => { pendingImport = null; renderRoster(); };
@@ -558,7 +626,7 @@ function renderRoster() {
   $('main').querySelectorAll('[data-stops]').forEach(b => b.onclick = () => { const v = b.dataset.stops; S.cfg.stops = v === 'auto' ? 'auto' : +v; save(); renderRoster(); });
   $('main').querySelectorAll('[data-loww]').forEach(b => b.onclick = () => { S.cfg.lowW = +b.dataset.loww; save(); renderRoster(); });
   $('#goPlan').onclick = () => { S.seed = 0; plan = null; setTab('plan'); };
-  $('#resetAll').onclick = e => { const b = e.target; if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = 'Tap again to reset'; return; } const g = S.game, t = S.team; S = JSON.parse(JSON.stringify(DEFAULT)); S.game = g; S.team = t; save(); renderRoster(); };
+  $('#resetAll').onclick = e => { const b = e.target; if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = 'Tap again to reset'; return; } S.players = []; S.cfg = JSON.parse(JSON.stringify(DEFAULT.cfg)); S.seed = 0; plan = null; save(); renderRoster(); };
 }
 function stepper(k, label, v, lo, hi) {
   return `<div class="set"><span>${label}</span><div class="stp"><button data-step="${k},-1,${lo},${hi}">−</button><b>${v}</b><button data-step="${k},1,${lo},${hi}">+</button></div></div>`;
@@ -949,7 +1017,7 @@ function liveRecord(meta) {
   const present = Object.keys(g.played).filter(id => (byId(id) && byId(id).here) || g.played[id] > 0).map(id => (byId(id) ? byId(id).name : id));
   const absent = S.players.filter(p => !present.includes(p.name)).map(p => p.name);
   return {
-    id: newGameId(), date: meta.date, opponent: meta.opponent, note: meta.note,
+    id: newGameId(), team: teamName(), date: meta.date, opponent: meta.opponent, note: meta.note,
     us: meta.us, them: meta.them, gameMin: r1(g.t / 60), field: S.cfg.field,
     minutes, present, absent, low: S.players.filter(p => p.low).map(p => p.name),
     log: g.log.map(l => ({ t: Math.round(l.t), txt: String(l.txt).replace(/&amp;/g, '&') })),
