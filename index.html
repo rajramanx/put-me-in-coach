@@ -255,7 +255,39 @@ function makePlan(players, cfg, init, seed) {
     ph: players.map(p => ((init.ph && init.ph[p.id]) || [false, false]).slice()),
     cost: 0, hist: []
   }];
-  const BEAM = 400;
+  // Big squads have too many possible lineups to try them all on a phone.
+  // There, only try the swaps that make sense: players most behind on minutes go in,
+  // players most ahead (or on longest) come out.
+  const BIG = combos.length > 130;
+  const BEAM = BIG ? 120 : 400;
+  function smartCands(st, seg, isHT) {
+    const fracA = seg.a / G, fracB = seg.b / G;
+    const need = i => (target[i] * fracB - st.played[i]) + (st.ph[i][seg.half] ? 0 : 1000);
+    if (st.mask == null || isHT) {
+      const must = st.mask == null ? sMask : 0;
+      const order = [...Array(n).keys()].sort((a, b) => need(b) - need(a));
+      const mustN = popcount(must);
+      const rest = order.filter(i => !((must >> i) & 1));
+      const k = F - mustN;
+      const pool = rest.slice(0, Math.min(rest.length, k + 3));
+      return combinations(pool.length, k).map(c => { let m = must; for (let j = 0; j < pool.length; j++) if ((c >> j) & 1) m |= 1 << pool[j]; return m; });
+    }
+    const onIdx = [], offIdx = [];
+    for (let i = 0; i < n; i++) ((st.mask >> i) & 1 ? onIdx : offIdx).push(i);
+    const outScore = i => (st.played[i] - target[i] * fracA) + 0.6 * st.stint[i];
+    const outs = onIdx.sort((a, b) => outScore(b) - outScore(a)).slice(0, cfg.maxIn + 2);
+    const ins = offIdx.sort((a, b) => need(b) - need(a)).slice(0, cfg.maxIn + 2);
+    const res = [st.mask];
+    for (let j = 1; j <= cfg.maxIn && j <= outs.length && j <= ins.length; j++) {
+      for (const co of combinations(outs.length, j)) for (const ci of combinations(ins.length, j)) {
+        let m = st.mask;
+        for (let a = 0; a < outs.length; a++) if ((co >> a) & 1) m &= ~(1 << outs[a]);
+        for (let b = 0; b < ins.length; b++) if ((ci >> b) & 1) m |= 1 << ins[b];
+        res.push(m);
+      }
+    }
+    return res;
+  }
 
   for (let k = 0; k < segs.length; k++) {
     const seg = segs[k], dur = seg.b - seg.a, last = k === segs.length - 1;
@@ -265,6 +297,7 @@ function makePlan(players, cfg, init, seed) {
     for (const st of beam) {
       let cands;
       if (fixed) cands = [st.mask];
+      else if (BIG) cands = smartCands(st, seg, isHT);
       else if (st.mask == null) cands = combos.filter(c => (c & sMask) === sMask);
       else if (isHT) cands = combos;
       else cands = combos.filter(c => popcount(c & ~st.mask) <= cfg.maxIn);
@@ -388,6 +421,7 @@ function deleteOpenTeam() {
   }
   resetTeamView(); save();
 }
+const MAX_PLAYERS = 12;
 const teamIsEmpty = () => !S.players.length && !S.pending.length && !S.game;
 let delTeamArm = false;
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
@@ -431,7 +465,7 @@ const FAQ = [
     ['How do I put the app on my phone?', `<p><b>iPhone:</b> open the link in <b>Safari</b>, tap <b>Share</b> (the square with an arrow), then <b>Add to Home Screen</b>.</p>
       <p><b>Android:</b> open the link in <b>Chrome</b>, tap the <b>⋮</b> menu, then <b>Install app</b> or <b>Add to Home screen</b>.</p>
       <p><b>Computer:</b> in Chrome or Edge, click the install icon at the right end of the address bar.</p>`],
-    ['What do I do first?', `<ol><li>On the <b>Roster</b> tab, type your team name and add your players.</li><li>Tap ⭐ for starters and 🐢 for players who should get less time.</li><li>Check the game rules (players on the field, minutes per half, and so on).</li><li>Tap <b>Make the sub plan</b>, then <b>Use this plan in the game</b>.</li></ol>`],
+    ['What do I do first?', `<ol><li>On the <b>Roster</b> tab, type your team name and add your players (up to 12 on each team).</li><li>Tap ⭐ for starters and 🐢 for players who should get less time.</li><li>Check the game rules (players on the field, minutes per half, and so on).</li><li>Tap <b>Make the sub plan</b>, then <b>Use this plan in the game</b>.</li></ol>`],
     ['Does it work with no internet at the field?', `<p>Yes. After you open the app one time with a connection, it works with no signal.</p>`],
     ['Can I manage more than one team?', `<p>Yes. On the <b>Roster</b> tab, tap <b>+ New team</b>. To change teams, choose a team in <b>Open team</b>, or tap the team name at the top of the screen.</p>
       <p>Each team keeps its own roster, game rules, game in progress and season log. A game clock keeps the correct time even when you open a different team.</p>`],
@@ -501,7 +535,7 @@ function applyImport(d) {
   let nm2 = base, k = 2; while (taken.has(nm2.toLowerCase())) nm2 = base + ' ' + k++;
   S.team = nm2;
   const used = new Set();
-  S.players = d.p.slice(0, 40).map(row => {
+  S.players = d.p.slice(0, MAX_PLAYERS).map(row => {
     const name = String((row && row[0]) || '').trim().slice(0, 30);
     if (!name) return null;
     let id = name; while (used.has(id)) id += '*'; used.add(id);
@@ -555,7 +589,9 @@ function renderRoster() {
         </div>`).join('')}
     </div>
     ${S.players.length ? '' : '<p class="mut">No players yet. Add your players below. New here? <button class="linkbtn" id="firstHelp">Read the FAQ</button></p>'}
-    <form id="addf" class="row"><input id="addn" placeholder="Add a player" autocomplete="off" autocapitalize="words" enterkeyhint="enter"><button class="btn sm">Add</button></form>
+    ${S.players.length < MAX_PLAYERS
+      ? `<form id="addf" class="row"><input id="addn" placeholder="Add a player (${S.players.length} of ${MAX_PLAYERS})" autocomplete="off" autocapitalize="words" enterkeyhint="enter"><button class="btn sm">Add</button></form>`
+      : `<p class="hint">This team has the maximum of ${MAX_PLAYERS} players. To add a player, remove one first.</p>`}
   </div>
   <div class="card">
     <h2>Game rules</h2>
@@ -609,8 +645,9 @@ function renderRoster() {
     catch (e) { shareMsg = 'Copy this link:<textarea class="copybox" readonly>' + esc(url) + '</textarea>'; }
     renderRoster(); shareMsg = '';
   };
-  $('#addf').onsubmit = e => {
+  if ($('#addf')) $('#addf').onsubmit = e => {
     e.preventDefault();
+    if (S.players.length >= MAX_PLAYERS) { renderRoster(); return; }
     const v = $('#addn').value.trim();
     if (!v) { $('#addn').focus(); return; }
     let id = v; while (byId(id)) id += '*';
