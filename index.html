@@ -172,6 +172,20 @@ nav button{font-size:13.5px}
 .teambtn{background:none;border:0;padding:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;text-decoration:underline;text-decoration-color:rgba(255,255,255,.5);text-underline-offset:2px}
 .form select{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 11px;color:var(--ink);width:100%;min-height:44px}
 .log{font-size:13px;padding:5px 0;border-top:1px solid var(--line)}
+.prc details.prb{border-top:1px solid var(--line)}
+.prc summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:11px 0;color:var(--ink);font-weight:400}
+.prc summary::-webkit-details-marker{display:none}
+.prc summary b{flex:1;font-size:15px}
+.prc summary small{color:var(--mut);white-space:nowrap}
+.prt{font-family:'Avenir Next Condensed','Roboto Condensed','Arial Narrow',system-ui,sans-serif;font-stretch:condensed;font-weight:700;width:38px;flex:none;font-variant-numeric:tabular-nums}
+.prk{font-size:11px;font-weight:700;padding:3px 7px;border-radius:99px;flex:none}
+.prk.play{background:var(--onSoft);color:var(--on)}
+.prk.prac{background:var(--soft);color:var(--fire)}
+.prw{border-top:1px solid var(--line);padding:9px 0;font-size:13px;color:var(--mut);display:flex;gap:8px}
+.prc .ans{font-size:14px;line-height:1.5;padding:0 0 12px}
+.prc .ans p{margin:0 0 6px}.prc .ans ul{margin:0 0 6px;padding-left:20px}
+nav button{font-size:12.5px !important}
+@media print{header,nav,.noprint,#helpBtn{display:none !important}body{background:#fff;color:#000}.card{border:1px solid #999;break-inside:avoid}.prc details>*{display:block}}
 .log:first-of-type{border-top:0}
 .log b{display:inline-block;width:62px;font-variant-numeric:tabular-nums}
 </style>
@@ -187,6 +201,7 @@ nav button{font-size:13.5px}
     <button data-tab="roster">Roster</button>
     <button data-tab="plan">Plan</button>
     <button data-tab="game">Game</button>
+    <button data-tab="practice">Practice</button>
     <button data-tab="season">Season</button>
   </nav>
 </header>
@@ -357,6 +372,219 @@ function makePlan(players, cfg, init, seed) {
   };
 }
 
+// ---------- Practice planner (drill library + plan maker) ----------
+// Ages: 'U6' (3v3, no keepers), 'U8' (U7–U8, 4v4, no keepers), 'U10' (U9–U10, 7v7 with keepers)
+// Phases follow Play-Practice-Play: 'play1' (opening game), 'practice' (focused activity), 'play2' (final game)
+const PR_AGES = { U6: { label: 'U6', side: 3, area: '20 x 15 yards' }, U8: { label: 'U7–U8', side: 4, area: '30 x 25 yards' }, U10: { label: 'U9–U10', side: 7, area: '50 x 35 yards' } };
+const PR_FOCUS = {
+  dribbling: 'Dribbling and ball control', passing: 'Passing and receiving', shooting: 'Shooting and scoring',
+  defending: 'Defending: winning the ball', teamwork: 'Keeping the ball as a team', mixed: 'Mixed (a different focus each practice)'
+};
+const PR_FOCUS_SHORT = { dribbling: 'Dribbling', passing: 'Passing', shooting: 'Shooting', defending: 'Defending', teamwork: 'Teamwork' };
+const ALL = ['U6', 'U8', 'U10'];
+const DRILLS = [
+  // ---- Opening play (game-like warm-up as players arrive) ----
+  { id: 'free', phase: 'play1', focus: ['any'], ages: ALL, sides: 'small', name: 'Small-sided free play',
+    setup: 'Small fields with cone goals. One ball for each game.', how: 'Play as players arrive. Add a new player to the smaller team. No rules talk: just play.',
+    points: ['Lots of touches on the ball', 'Encourage every player to try to score'], easier: 'Make the field larger.', harder: 'Make the field smaller.' },
+  { id: 'endzone', phase: 'play1', focus: ['dribbling'], ages: ALL, sides: 'small', name: 'End-zone dribble game',
+    setup: 'A field with a 3-yard end zone at each end, marked with cones. Pinnies.', how: 'Teams score by dribbling the ball into the other team\'s end zone and stopping it there.',
+    points: ['Keep the ball close when a defender is near', 'Look up for open space'], easier: 'Make the end zones bigger.', harder: 'A player must beat one defender before scoring.' },
+  { id: 'gategame', phase: 'play1', focus: ['passing'], ages: ALL, sides: 'small', name: 'Gate goals game',
+    setup: '6–8 small gates (2 cones, 2 yards apart) spread across the field. Pinnies.', how: 'A team scores a point when two teammates pass the ball through any gate to each other.',
+    points: ['Find a teammate on the other side of a gate', 'Pass with the inside of the foot'], easier: 'Add more gates.', harder: 'A gate cannot be used two times in a row.' },
+  { id: 'manygoals', phase: 'play1', focus: ['shooting'], ages: ALL, sides: 'small', name: 'Many-goals game',
+    setup: 'Four small cone goals, one in each corner. Pinnies.', how: 'Each team attacks two goals and defends two goals. Shoot often!',
+    points: ['Shoot when you see a gap', 'If one goal is blocked, attack the other one'], easier: 'Make the goals wider.', harder: 'Goals only count from outside a cone line.' },
+  { id: 'stealscore', phase: 'play1', focus: ['defending'], ages: ALL, sides: 'small', name: 'Win it and go',
+    setup: 'A small field with cone goals. Pinnies.', how: 'Normal game, but a goal scored within 5 seconds after your team wins the ball counts 3 points.',
+    points: ['Get close to the attacker fast', 'After you win the ball, attack at once'], easier: 'Count 10 seconds.', harder: 'Count 3 seconds.' },
+  { id: 'fourgoal', phase: 'play1', focus: ['teamwork', 'passing'], ages: ['U8', 'U10'], sides: 'small', name: 'Four-goal game',
+    setup: 'A square field with one cone goal on each side. Pinnies.', how: 'Each team attacks two goals (next to each other) and defends two.',
+    points: ['If one side is crowded, switch to the other goal', 'Spread out to make space'], easier: 'Allow 1 free pass with no pressure.', harder: 'Goals only count after 2 passes.' },
+
+  // ---- Practice: dribbling ----
+  { id: 'redlight', phase: 'practice', focus: ['dribbling'], ages: ['U6', 'U8'], name: 'Red light, green light',
+    setup: 'One ball for each player. A start line and a finish line 20 yards apart.', how: 'Players dribble on "green light", stop the ball with the sole of the foot on "red light", and turn around on "yellow light."',
+    points: ['Small touches so you can stop fast', 'Stop the ball with the bottom of your foot'], easier: 'Walk-speed dribbling.', harder: 'Add "purple light": dribble with the weaker foot only.' },
+  { id: 'gates', phase: 'practice', focus: ['dribbling'], ages: ALL, name: 'Gate dribbling',
+    setup: 'One ball for each player. 10–12 cone gates (2 yards wide) spread in the area.', how: 'Players dribble through as many gates as they can in 60 seconds. Rest, then try to beat their score.',
+    points: ['Head up to find the next open gate', 'Use both feet'], easier: 'Make the gates wider.', harder: 'Must use a different foot for each gate.' },
+  { id: 'sharks', phase: 'practice', focus: ['dribbling', 'defending'], ages: ALL, name: 'Sharks and minnows',
+    setup: 'A rectangle area. Minnows have a ball each. 1–2 sharks have no ball.', how: 'Minnows dribble from one end to the other. Sharks try to kick their balls out. A minnow who loses the ball becomes a shark.',
+    points: ['Change speed and direction to get past a shark', 'Keep the ball close in traffic'], easier: 'Start with one shark.', harder: 'Make the area narrower.' },
+  { id: 'trafficjam', phase: 'practice', focus: ['dribbling'], ages: ['U6', 'U8'], name: 'Traffic jam',
+    setup: 'One ball for each player in a square area.', how: 'Players dribble in the square without touching other players. The coach calls moves: "stop", "turn", "fast", "slow", "toe taps."',
+    points: ['Look up to avoid the other players', 'Many small touches'], easier: 'Make the square bigger.', harder: 'Make the square smaller.' },
+  { id: 'knockout', phase: 'practice', focus: ['dribbling', 'defending'], ages: ['U8', 'U10'], name: 'Protect your ball',
+    setup: 'One ball for each player in a square area.', how: 'Players dribble and protect their own ball while they try to kick other balls out. If your ball goes out, do 3 toe taps and come back in.',
+    points: ['Put your body between the ball and the other player', 'Keep the ball on the far side of your body'], easier: 'Make the area bigger.', harder: 'Players who are out must go to the coach and back.' },
+  { id: 'v1line', phase: 'practice', focus: ['dribbling', 'defending'], ages: ALL, name: '1 against 1 to the line',
+    setup: 'Small channels (10 x 8 yards). Pairs: one attacker, one defender.', how: 'The attacker tries to dribble over the defender\'s line. The defender tries to win the ball and dribble over the other line. Change roles after each try.',
+    points: ['Attacker: move the ball one way, go the other way', 'Defender: get close and stay on your feet'], easier: 'Make the channel wider.', harder: 'Make the channel narrower.' },
+  { id: 'pacman', phase: 'practice', focus: ['dribbling', 'passing'], ages: ['U6', 'U8'], name: 'Pac-Man',
+    setup: 'One ball for each player. 2 "Pac-Men" have a ball too.', how: 'Pac-Men dribble and try to hit other players\' balls with a pass. A player who is hit becomes a Pac-Man.',
+    points: ['Dribblers: look up and stay away', 'Pac-Men: pass with the inside of the foot'], easier: 'Start with one Pac-Man.', harder: 'Make the area smaller.' },
+
+  // ---- Practice: passing ----
+  { id: 'partnergates', phase: 'practice', focus: ['passing'], ages: ALL, name: 'Partner gate passing',
+    setup: 'Pairs with one ball. 8–10 cone gates spread in the area.', how: 'Partners pass the ball to each other through a gate, then move to a new gate. Count gates in 60 seconds.',
+    points: ['Use the inside of the foot', 'Stop the ball with your first touch, then pass'], easier: 'Gates closer together.', harder: 'Only 2 touches each.' },
+  { id: 'monkey', phase: 'practice', focus: ['passing', 'teamwork'], ages: ['U8', 'U10'], name: 'Monkey in the middle',
+    setup: 'Groups of 4: three passers outside, one "monkey" in a 10 x 10 yard square.', how: 'Passers keep the ball from the monkey. If the monkey touches the ball, the last passer becomes the monkey.',
+    points: ['Move so that your teammate can see you', 'Pass away from the monkey'], easier: 'Make the square bigger.', harder: 'Two touches only.' },
+  { id: 'targetpass', phase: 'practice', focus: ['passing'], ages: ALL, name: 'Pass to the target',
+    setup: 'Pairs, 8–12 yards apart, with a cone gate (1–2 yards) in the middle.', how: 'Partners pass through the gate. 1 point for each good pass. Move further back after 5 points.',
+    points: ['Point your plant foot at your partner', 'Hit the middle of the ball'], easier: 'Make the gate wider.', harder: 'Use the weaker foot only.' },
+  { id: 'endtarget', phase: 'practice', focus: ['passing', 'teamwork'], ages: ['U8', 'U10'], name: 'Pass to score',
+    setup: 'A small field. A target player stands behind each end line. Pinnies.', how: 'A team scores when it passes the ball to its target player. The scorer then becomes the new target.',
+    points: ['Look forward first', 'Move into open space to get the ball'], easier: 'Make the field wider.', harder: 'Two passes before you can score.' },
+  { id: 'numbers', phase: 'practice', focus: ['passing'], ages: ['U10'], name: 'Number passing',
+    setup: 'Groups of 4–5 with one ball. Each player has a number.', how: 'Players move in an area and pass in number order: 1 to 2, 2 to 3, and so on.',
+    points: ['Know who passes to you and who you pass to', 'Move to be ready before the ball comes'], easier: 'Players can stand still.', harder: 'Add a second ball.' },
+
+  // ---- Practice: shooting ----
+  { id: 'cones', phase: 'practice', focus: ['shooting'], ages: ['U6', 'U8'], name: 'Knock down the cones',
+    setup: 'Tall cones on a line. Each player has a ball, 5–8 yards from the cones.', how: 'Players shoot to knock down cones. Set them up again and move back a step.',
+    points: ['Plant foot next to the ball', 'Strike with the laces for power'], easier: 'Move closer.', harder: 'Use the weaker foot.' },
+  { id: 'v1goal', phase: 'practice', focus: ['shooting', 'defending'], ages: ALL, name: '1 against 1 to goal',
+    setup: 'A goal (with a keeper for U9–U10). Two lines of players at the sides of the center.', how: 'The coach plays a ball in. The first player to get it attacks the goal, and the other player defends.',
+    points: ['Attack the goal fast', 'Shoot early if you see the goal'], easier: 'The defender starts further back.', harder: 'The defender starts closer.' },
+  { id: 'race', phase: 'practice', focus: ['shooting'], ages: ALL, name: 'Race to shoot',
+    setup: 'A goal. Two players start next to each other 15 yards out.', how: 'The coach rolls a ball forward. Both players race. The winner shoots, and the other player tries to stop the shot.',
+    points: ['Take a big first touch toward goal', 'Look at the goal before you shoot'], easier: 'Roll the ball slowly.', harder: 'Start the players lying down.' },
+  { id: 'turnshoot', phase: 'practice', focus: ['shooting', 'dribbling'], ages: ['U8', 'U10'], name: 'Turn and shoot',
+    setup: 'A goal. A player stands with their back to the goal. The coach passes the ball to them.', how: 'The player receives, turns toward the goal, and shoots. Add a passive defender after a few tries.',
+    points: ['Look over your shoulder before the ball comes', 'Turn with your first touch'], easier: 'No defender.', harder: 'A real defender.' },
+  { id: 'gallery', phase: 'practice', focus: ['shooting', 'teamwork'], ages: ['U10'], name: '2 against 1 to goal',
+    setup: 'A goal with a keeper. Two attackers and one defender start at midfield.', how: 'The two attackers try to score against the defender and the keeper.',
+    points: ['Draw the defender, then pass', 'Shoot at the first good chance'], easier: 'The defender starts behind.', harder: 'Add a second defender who starts late.' },
+
+  { id: 'bowling', phase: 'practice', focus: ['passing'], ages: ['U6', 'U8'], name: 'Soccer bowling',
+    setup: 'Pairs with one ball. Each pair has 3 tall cones ("pins") 6–8 yards away.', how: 'Players pass the ball to knock down the pins. The partner sets them up and gets the next turn.',
+    points: ['Pass with the inside of the foot', 'Keep the ball on the ground'], easier: 'Move closer.', harder: 'Use the weaker foot.' },
+  { id: 'coachball', phase: 'practice', focus: ['passing', 'dribbling'], ages: ['U6'], name: 'Pass to the coach',
+    setup: 'One ball for each player. The coach (or a parent) moves around the area.', how: 'Players dribble. When the coach calls a name, that player passes to the coach. The coach passes the ball back to a new place.',
+    points: ['Look up to find the coach', 'Stop the ball when it comes back'], easier: 'The coach stays still.', harder: 'Add a second coach.' },
+  { id: 'beatkeeper', phase: 'practice', focus: ['shooting'], ages: ['U6', 'U8'], name: 'Beat the coach',
+    setup: 'A goal with the coach as a friendly keeper. Each player has a ball.', how: 'Players dribble toward the goal and shoot past the coach. After the shot, they get their ball and join the line again quickly.',
+    points: ['Shoot to the corner, away from the keeper', 'Keep your eyes on the ball when you kick'], easier: 'Shoot from closer.', harder: 'Shoot before a cone line.' },
+  { id: 'minigoals', phase: 'practice', focus: ['shooting', 'dribbling'], ages: ['U6', 'U8'], name: 'Score in any goal',
+    setup: 'One ball for each player. 6–8 small cone goals spread in the area.', how: 'Players dribble and score in as many goals as they can in 60 seconds. They cannot use the same goal two times in a row.',
+    points: ['Dribble close to the goal, then shoot', 'Look up for an empty goal'], easier: 'Make the goals wider.', harder: 'Score with the weaker foot only.' },
+
+  // ---- Practice: defending ----
+  { id: 'bacon', phase: 'practice', focus: ['defending', 'dribbling'], ages: ALL, name: 'Steal the bacon',
+    setup: 'Two teams on opposite lines, 20 yards apart, with numbers. The ball ("bacon") is in the middle. Two small cone goals.', how: 'The coach calls a number. Those players run to the ball. The one who gets it tries to score, and the other defends.',
+    points: ['Get between the ball and your goal', 'Stay on your feet; do not dive in'], easier: 'Call one player for each team.', harder: 'Call two numbers: 2 against 2.' },
+  { id: 'gatekeeper', phase: 'practice', focus: ['defending'], ages: ['U8', 'U10'], name: 'Guard the gate',
+    setup: 'Pairs in channels. One gate (3 yards) on each defender\'s line.', how: 'The attacker tries to dribble through the gate. The defender guards it and tries to win the ball.',
+    points: ['Stand sideways and stay low', 'Push the attacker away from the gate'], easier: 'Make the gate smaller.', harder: 'Make the gate wider.' },
+  { id: 'pirates', phase: 'practice', focus: ['defending'], ages: ['U6', 'U8'], name: 'Pirates and treasure',
+    setup: 'Half the players have a ball. The other half are "pirates" with no ball.', how: 'Pirates try to win a ball ("treasure") and keep it. Players who lose the ball become pirates. Count treasures at the end.',
+    points: ['Get close and be patient', 'Win the ball when it is far from their feet'], easier: 'Fewer pirates.', harder: 'More pirates.' },
+
+  // ---- Practice: teamwork (U9–U10) ----
+  { id: 'rondo', phase: 'practice', focus: ['teamwork', 'passing'], ages: ['U10'], name: '4 against 2 keep-away',
+    setup: 'A 12 x 12 yard square. Four attackers on the outside, two defenders inside.', how: 'Attackers keep the ball. Count passes. When a defender wins it, the player who lost it swaps in.',
+    points: ['Always give the passer two options', 'Pass to the teammate who is farthest from the defenders'], easier: 'Make the square bigger.', harder: 'Two touches only.' },
+  { id: 'keepaway', phase: 'practice', focus: ['teamwork'], ages: ['U10'], name: '3 against 3 plus one',
+    setup: 'A 20 x 15 yard area. Two teams of 3 and one neutral player who plays for the team with the ball.', how: 'Keep the ball. 5 passes in a row is one point.',
+    points: ['Spread out wide and deep', 'Move after you pass'], easier: 'Add a second neutral player.', harder: 'No neutral player.' },
+  { id: 'switch', phase: 'practice', focus: ['teamwork'], ages: ['U10'], name: 'Switch the field',
+    setup: 'A wide field with two cone goals on each end line. Pinnies.', how: 'A goal counts double if the team switched the ball from one side of the field to the other before scoring.',
+    points: ['If one side is crowded, look to the other side', 'Spread out to make the field big'], easier: 'Make the field wider.', harder: 'All goals must come after a switch.' },
+
+  // ---- Final play (the game) ----
+  { id: 'scrimmage', phase: 'play2', focus: ['any'], ages: ALL, sides: 'game', name: 'The game',
+    setup: 'Your game-day field size and format. Pinnies.', how: 'Play the real game. Use a rule from the focus of the day (see the coaching points).',
+    points: [], easier: '', harder: '' }
+];
+const PR_GAME_RULE = {
+  dribbling: 'A goal counts double if the scorer dribbled past a player first.',
+  passing: 'A goal counts double if the team made 2 passes first.',
+  shooting: 'Players can shoot from anywhere. Every shot on target is 1 point.',
+  defending: 'A team gets 1 point each time it wins the ball back.',
+  teamwork: 'A goal counts double after 4 passes in a row.'
+};
+
+// Small seeded random numbers, so that "New ideas" gives a new but repeatable plan
+function prRand(seed) { let a = (seed >>> 0) || 1; return () => { a ^= a << 13; a ^= a >>> 17; a ^= a << 5; return ((a >>> 0) % 100000) / 100000; }; }
+function prShuffle(arr, r) { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+// Split the players as evenly as possible into games of about perSide against perSide
+function prTeamsText(players, perSide) {
+  if (!players || players < 2) return '';
+  const games = Math.max(1, Math.round(players / (perSide * 2)));
+  const teams = Array(games * 2).fill(Math.floor(players / (games * 2)));
+  for (let i = 0; i < players % (games * 2); i++) teams[i]++;
+  const pairs = []; for (let g = 0; g < games; g++) pairs.push(teams[g * 2] + ' against ' + teams[g * 2 + 1]);
+  return games === 1 ? `${players} players: one game, ${pairs[0]}.` : `${players} players: ${games} games at the same time (${pairs.join(', ')}).`;
+}
+
+function prFocusList(focus, count, age) {
+  const allowed = ['dribbling', 'passing', 'shooting', 'defending'].concat(age === 'U10' ? ['teamwork'] : []);
+  if (focus !== 'mixed') return Array(count).fill(allowed.includes(focus) ? focus : 'dribbling');
+  return Array.from({ length: count }, (_, i) => allowed[i % allowed.length]);
+}
+
+// Make a week of practices. opts: {age, players, minutes, count, focus, seed}
+function makePracticeWeek(opts) {
+  const age = PR_AGES[opts.age] ? opts.age : 'U8';
+  const A = PR_AGES[age];
+  const players = Math.max(2, Math.min(30, Math.round(+opts.players || 8)));
+  const minutes = [45, 60, 75, 90].includes(+opts.minutes) ? +opts.minutes : 60;
+  const count = Math.max(1, Math.min(3, Math.round(+opts.count || 1)));
+  const r = prRand((opts.seed || 1) * 2654435761);
+  const focuses = prFocusList(opts.focus || 'dribbling', count, age);
+  const used = new Set();
+  const pick = (phase, focus, n) => {
+    const fits = DRILLS.filter(d => d.phase === phase && d.ages.includes(age) && (d.focus.includes(focus) || d.focus.includes('any')));
+    // Best match first: the right focus as the main tag, then not used this week, then random
+    const scored = prShuffle(fits, r).map(d => ({ d, s: (d.focus[0] === focus ? 2 : d.focus.includes(focus) ? 1 : 0) + (used.has(d.id) ? -3 : 0) + r() * 1.2 }));
+    scored.sort((x, y) => y.s - x.s);
+    const out = scored.slice(0, n).map(x => x.d);
+    out.forEach(d => used.add(d.id));
+    return out;
+  };
+  const water = minutes >= 60 ? 2 : 1;            // water breaks of 3 minutes
+  const work = minutes - water * 3;
+  const p1 = Math.round(work * 0.28), p2 = Math.round(work * 0.34);
+  const pr = work - p1 - p2;                       // practice phase, in two parts
+  const prA = Math.round(pr / 2), prB = pr - prA;
+  return focuses.map((focus, i) => {
+    const [opening] = pick('play1', focus, 1);
+    const drills = pick('practice', focus, 2);
+    const game = DRILLS.find(d => d.id === 'scrimmage');
+    const blocks = [];
+    let t = 0;
+    const add = (kind, d, len, extra) => { blocks.push(Object.assign({ kind, drill: d, start: t, len }, extra || {})); t += len; };
+    const smallSide = Math.max(2, A.side - 1);
+    add('Play', opening, p1, { teams: prTeamsText(players, smallSide) });
+    add('Water', null, 3);
+    if (drills[0]) add('Practice', drills[0], drills[1] ? prA : pr);
+    if (drills[1]) add('Practice', drills[1], prB);
+    if (water > 1) add('Water', null, 3);
+    add('Play', game, p2, { teams: prTeamsText(players, A.side), rule: PR_GAME_RULE[focus] });
+    return { n: i + 1, focus, age, minutes, players, blocks, area: A.area };
+  });
+}
+const prClock = m => Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0');
+const prSignature = w => w.map(p => p.blocks.filter(b => b.drill).map(b => b.drill.id).join(',')).join('|');
+function practiceText(week, teamLabel) {
+  return week.map(p => {
+    let s = `${teamLabel} – Practice ${p.n}: ${PR_FOCUS_SHORT[p.focus]} (${PR_AGES[p.age].label}, ${p.minutes} min, ${p.players} players)\n`;
+    p.blocks.forEach(b => {
+      if (b.kind === 'Water') { s += `${prClock(b.start)} Water break (${b.len} min)\n`; return; }
+      s += `${prClock(b.start)} ${b.kind}: ${b.drill.name} (${b.len} min)\n   ${b.drill.how}\n`;
+      if (b.rule) s += `   Rule today: ${b.rule}\n`;
+      if (b.teams) s += `   ${b.teams}\n`;
+      if (b.drill.points.length) s += `   Coaching points: ${b.drill.points.join('; ')}\n`;
+    });
+    return s;
+  }).join('\n');
+}
+
 // ---------- App ----------
 const KEY = 'team-sub-planner-v1';
 const DEFAULT = {
@@ -373,7 +601,7 @@ if (!S || !S.players) S = JSON.parse(JSON.stringify(DEFAULT));
 if (typeof S.team !== 'string') S.team = 'My Team';
 if (!Array.isArray(S.pending)) S.pending = [];
 // Multiple teams: the open team's data is in S (team, players, cfg, seed, game, pending); the others wait in S.others
-const TEAM_KEYS = ['team', 'players', 'cfg', 'seed', 'game', 'pending'];
+const TEAM_KEYS = ['team', 'players', 'cfg', 'seed', 'game', 'pending', 'practice'];
 const newTeamId = () => 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 if (!S.teamId) S.teamId = newTeamId();
 if (!S.others || typeof S.others !== 'object' || Array.isArray(S.others)) S.others = {};
@@ -407,12 +635,12 @@ function addTeam(name) {
   if (S.game && S.game.running) tick();
   stashTeam();
   S.teamId = newTeamId(); S.team = name || 'New Team'; S.players = [];
-  S.cfg = JSON.parse(JSON.stringify(DEFAULT.cfg)); S.seed = 0; S.game = null; S.pending = [];
+  S.cfg = JSON.parse(JSON.stringify(DEFAULT.cfg)); S.seed = 0; S.game = null; S.pending = []; S.practice = null;
   resetTeamView(); save();
 }
 function deleteOpenTeam() {
   const ids = Object.keys(S.others);
-  if (!ids.length) { S.team = 'My Team'; S.players = []; S.cfg = JSON.parse(JSON.stringify(DEFAULT.cfg)); S.seed = 0; S.game = null; S.pending = []; }
+  if (!ids.length) { S.team = 'My Team'; S.players = []; S.cfg = JSON.parse(JSON.stringify(DEFAULT.cfg)); S.seed = 0; S.game = null; S.pending = []; S.practice = null; }
   else {
     const next = teamList().filter(t => t.id !== S.teamId)[0].id;
     const t = S.others[next]; delete S.others[next];
@@ -449,6 +677,7 @@ function render() {
   if (S.tab === 'roster') renderRoster();
   else if (S.tab === 'plan') renderPlan();
   else if (S.tab === 'season') renderSeason();
+  else if (S.tab === 'practice') renderPractice();
   else if (S.tab === 'help') renderHelp();
   else renderGame();
   const hb = document.getElementById('helpBtn'); if (hb) hb.classList.toggle('act', S.tab === 'help');
@@ -459,6 +688,69 @@ document.getElementById('helpBtn').onclick = () => {
   S.prevTab = S.tab; setTab('help'); window.scrollTo(0, 0);
 };
 
+// ---------- Practice tab ----------
+function prDefaults() { return { age: 'U8', players: Math.min(20, Math.max(2, here().length || 8)), minutes: 60, count: 1, focus: 'dribbling', seed: 1 }; }
+function prBlockHtml(b, p) {
+  if (b.kind === 'Water') return `<div class="prw"><span class="prt">${prClock(b.start)}</span> 💧 Water break · ${b.len} min</div>`;
+  const d = b.drill;
+  const field = b.kind === 'Play' && d.id === 'scrimmage' ? `<p><b>Field:</b> about ${PR_AGES[p.age].area}, your game-day format.</p>` : '';
+  return `<details class="prb"><summary><span class="prt">${prClock(b.start)}</span><span class="prk ${b.kind === 'Play' ? 'play' : 'prac'}">${b.kind}</span><b>${esc(d.name)}</b><small>${b.len} min</small></summary>
+    <div class="ans">
+      ${d.id !== 'scrimmage' ? `<p><b>Setup:</b> ${esc(d.setup)}</p>` : ''}${field}
+      <p><b>How to play:</b> ${esc(d.how)}</p>
+      ${b.rule ? `<p><b>Rule today:</b> ${esc(b.rule)}</p>` : ''}
+      ${b.teams ? `<p><b>Teams:</b> ${esc(b.teams)}</p>` : ''}
+      ${d.points.length ? `<p><b>Coaching points:</b></p><ul>${d.points.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+      ${d.easier ? `<p><b>Easier:</b> ${esc(d.easier)} <b>Harder:</b> ${esc(d.harder)}</p>` : ''}
+    </div></details>`;
+}
+function renderPractice() {
+  paintTeam();
+  if (!S.practice || typeof S.practice !== 'object') S.practice = prDefaults();
+  const P = S.practice;
+  if (!PR_AGES[P.age]) P.age = 'U8';
+  if (!PR_FOCUS[P.focus] || (P.focus === 'teamwork' && P.age !== 'U10')) P.focus = 'dribbling';
+  const week = makePracticeWeek(P);
+  const seg = (key, vals, cur) => `<div class="seg">${vals.map(v => `<button data-pr="${key}" data-v="${v}" class="${String(cur) === String(v) ? 'act' : ''}">${v}</button>`).join('')}</div>`;
+  $('main').innerHTML = `
+  <div class="card">
+    <h2>Practice planner</h2>
+    <div class="form">
+      <label>Age group<select id="prAge">${Object.entries(PR_AGES).map(([k, a]) => `<option value="${k}" ${P.age === k ? 'selected' : ''}>${a.label} (${a.side} against ${a.side})</option>`).join('')}</select></label>
+      <label>Focus this week<select id="prFocus">${Object.entries(PR_FOCUS).filter(([k]) => k !== 'teamwork' || P.age === 'U10').map(([k, t]) => `<option value="${k}" ${P.focus === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+    </div>
+    <div class="set"><span>Players at practice</span><div class="stp"><button data-prstep="-1">−</button><b>${P.players}</b><button data-prstep="1">+</button></div></div>
+    <div class="set"><span>Minutes per practice</span>${seg('minutes', [45, 60, 75, 90], P.minutes)}</div>
+    <div class="set"><span>Practices this week</span>${seg('count', [1, 2, 3], P.count)}</div>
+    <p class="hint">Each practice follows U.S. Soccer's Play–Practice–Play model: an opening game, focused activities, and a final game. Tap an activity to see how to run it.</p>
+  </div>
+  ${week.map(p => `<div class="card prc">
+    <div class="row between"><h2>Practice ${p.n}: ${PR_FOCUS_SHORT[p.focus]}</h2><span class="pill">${p.minutes} min</span></div>
+    ${p.blocks.map(b => prBlockHtml(b, p)).join('')}
+  </div>`).join('')}
+  <div class="row gap noprint"><button class="btn alt" id="prNew">↻ New ideas</button><button class="btn alt" id="prCopy">Copy plan</button></div>
+  <button class="btn alt noprint" id="prPrint">Print</button>
+  <p class="hint center noprint" id="prMsg"></p>
+  <p class="hint">Check that each activity is safe for your players and your field.</p>`;
+  const set = (k, v) => { P[k] = v; save(); renderPractice(); };
+  $('#prAge').onchange = e => set('age', e.target.value);
+  $('#prFocus').onchange = e => set('focus', e.target.value);
+  $('main').querySelectorAll('[data-prstep]').forEach(b => b.onclick = () => set('players', Math.min(20, Math.max(2, P.players + +b.dataset.prstep))));
+  $('main').querySelectorAll('[data-pr]').forEach(b => b.onclick = () => set(b.dataset.pr, +b.dataset.v));
+  $('#prNew').onclick = () => {
+    // Move to the next seed that really gives different activities
+    const now = prSignature(week); let sd = P.seed || 1;
+    for (let i = 0; i < 25; i++) { sd++; if (prSignature(makePracticeWeek(Object.assign({}, P, { seed: sd }))) !== now) break; }
+    set('seed', sd);
+  };
+  $('#prCopy').onclick = async () => {
+    const text = practiceText(week, teamName());
+    try { await navigator.clipboard.writeText(text); $('#prMsg').textContent = 'Plan copied. Paste it in a text or email.'; }
+    catch (e) { $('#prMsg').innerHTML = '<textarea class="copybox" readonly>' + esc(text) + '</textarea>'; }
+  };
+  $('#prPrint').onclick = () => { document.querySelectorAll('.prb').forEach(d => d.open = true); try { window.print(); } catch (e) {} };
+}
+
 // ---------- Help / FAQ ----------
 const FAQ = [
   ['Getting started', [
@@ -467,6 +759,8 @@ const FAQ = [
       <p><b>Computer:</b> in Chrome or Edge, click the install icon at the right end of the address bar.</p>`],
     ['What do I do first?', `<ol><li>On the <b>Roster</b> tab, type your team name and add your players (up to 12 on each team).</li><li>Tap ⭐ for starters and 🐢 for players who should get less time.</li><li>Check the game rules (players on the field, minutes per half, and so on).</li><li>Tap <b>Make the sub plan</b>, then <b>Use this plan in the game</b>.</li></ol>`],
     ['Does it work with no internet at the field?', `<p>Yes. After you open the app one time with a connection, it works with no signal.</p>`],
+    ['How does the practice planner work?', `<p>On the <b>Practice</b> tab, choose the age group, a focus for the week, the number of players, the minutes, and how many practices you have this week. The app makes a plan for each practice.</p>
+      <p>Each plan follows U.S. Soccer's <b>Play–Practice–Play</b> model: an opening game as players arrive, two focused activities, and a final game with a rule that fits the focus. Tap an activity to see the setup, how to play, and coaching points. Tap <b>New ideas</b> for different activities, and <b>Copy plan</b> or <b>Print</b> to share it.</p>`],
     ['Can I manage more than one team?', `<p>Yes. On the <b>Roster</b> tab, tap <b>+ New team</b>. To change teams, choose a team in <b>Open team</b>, or tap the team name at the top of the screen.</p>
       <p>Each team keeps its own roster, game rules, game in progress and season log. A game clock keeps the correct time even when you open a different team.</p>`],
     ['Is it free? Do I need an account?', `<p>It is free, and you do not need an account. The app has no ads and no tracking.</p>`]
